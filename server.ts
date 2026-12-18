@@ -132,12 +132,56 @@ app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
   next(err);
 });
 
-// 5. Strict API transport guards: method allowlist, Content-Type enforcement, and CSRF origin check
+// 5. Strict API transport guards: method allowlist, optional exact-origin CORS, Content-Type enforcement, and CSRF origin check
+const ALLOWED_CORS_ORIGINS = new Set<string>();
+for (const entry of (process.env.ALLOWED_ORIGINS || '').split(',')) {
+  const trimmed = entry.trim();
+  if (!trimmed || trimmed === '*') continue;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      ALLOWED_CORS_ORIGINS.add(parsed.origin.toLowerCase());
+    }
+  } catch {
+    // ignore invalid ALLOWED_ORIGINS entry
+  }
+}
+
 const API_ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST', 'OPTIONS']);
 app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   const method = req.method.toUpperCase();
   if (!API_ALLOWED_METHODS.has(method)) {
     res.status(405).json({ error: 'HTTP method not allowed on API endpoints.' });
+    return;
+  }
+
+  const originHeader = req.get('origin');
+  let normalizedOrigin = '';
+  if (originHeader) {
+    try {
+      normalizedOrigin = new URL(originHeader).origin.toLowerCase();
+    } catch {
+      res.status(403).json({ error: 'Invalid request origin.' });
+      return;
+    }
+  }
+
+  const isAllowedCorsOrigin = Boolean(normalizedOrigin && ALLOWED_CORS_ORIGINS.has(normalizedOrigin));
+  if (isAllowedCorsOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Max-Age', '600');
+  }
+
+  if (method === 'OPTIONS') {
+    if (!originHeader || isAllowedCorsOrigin) {
+      res.status(204).end();
+      return;
+    }
+    res.status(403).json({ error: 'تم رفض الطلب لأنه قادم من نطاق غير مصرح به.' });
     return;
   }
 
@@ -163,13 +207,12 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
       }
     }
 
-    const originHeader = req.get('origin');
     const refererHeader = req.get('referer');
 
     if (originHeader) {
       try {
         const originHost = new URL(originHeader).host.toLowerCase();
-        if (allowedHosts.size === 0 || !allowedHosts.has(originHost)) {
+        if (!isAllowedCorsOrigin && (allowedHosts.size === 0 || !allowedHosts.has(originHost))) {
           res.status(403).json({ error: 'تم رفض الطلب لأنه قادم من نطاق غير مصرح به.' });
           return;
         }
@@ -179,8 +222,13 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
       }
     } else if (refererHeader) {
       try {
-        const refHost = new URL(refererHeader).host.toLowerCase();
-        if (allowedHosts.size === 0 || !allowedHosts.has(refHost)) {
+        const refUrl = new URL(refererHeader);
+        const refHost = refUrl.host.toLowerCase();
+        const refOrigin = refUrl.origin.toLowerCase();
+        if (
+          !ALLOWED_CORS_ORIGINS.has(refOrigin) &&
+          (allowedHosts.size === 0 || !allowedHosts.has(refHost))
+        ) {
           res.status(403).json({ error: 'تم رفض الطلب لأنه قادم من مصدر غير مصرح به.' });
           return;
         }
@@ -272,7 +320,7 @@ function aiRateLimitMiddleware(req: Request, res: Response, next: NextFunction) 
 }
 
 function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return null;
   }
@@ -540,7 +588,7 @@ function buildContentBlocks(v: ValidatedAiRequest) {
 
 function redactSecrets(text: string): string {
   let clean = text;
-  const activeKey = process.env.GEMINI_API_KEY;
+  const activeKey = process.env.GEMINI_API_KEY?.trim();
   if (activeKey && activeKey.length >= 8) {
     clean = clean.split(activeKey).join('[REDACTED]');
   }
@@ -568,7 +616,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, timeoutMessage: string)
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    serviceReady: Boolean(process.env.GEMINI_API_KEY),
+    serviceReady: Boolean(process.env.GEMINI_API_KEY?.trim()),
   });
 });
 

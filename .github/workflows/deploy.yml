@@ -32,6 +32,8 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+        env:
+          VITE_AI_API_BASE: ${{ vars.VITE_AI_API_BASE }}
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
