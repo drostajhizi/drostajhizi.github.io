@@ -624,14 +624,18 @@ app.post('/api/ai/solve-stream', aiRateLimitMiddleware, async (req, res) => {
 
   const v = parsed.data;
   let clientClosed = false;
-  req.on('close', () => {
-    clientClosed = true;
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      clientClosed = true;
+    }
   });
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-store, no-transform');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
+  res.write(': connected\n\n');
 
   try {
     const systemInstruction = buildSystemInstruction(v);
@@ -699,6 +703,396 @@ app.post('/api/ai/solve-stream', aiRateLimitMiddleware, async (req, res) => {
   }
 });
 
+// 7. Daily-limited visual diagram generator (max 4 diagrams/day per IP using free gemini-3.5-flash-lite JSON schema)
+const DIAGRAM_DAILY_LIMIT = 4;
+const diagramDailyBuckets = new Map<string, number>();
+const ALLOWED_DIAGRAM_KEYS = new Set(['prompt', 'solutionContext', 'lang', 'force']);
+const ALLOWED_DIAGRAM_TYPES = new Set([
+  'point',
+  'segment',
+  'polygon',
+  'circle',
+  'vector',
+  'rect',
+  'curve',
+  'label',
+  'bar',
+]);
+const ALLOWED_DIAGRAM_COLORS = new Set(['sky', 'emerald', 'amber', 'rose', 'violet', 'slate']);
+
+function getUtcDateKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getNextUtcResetIso(): string {
+  const now = new Date();
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0));
+  return next.toISOString();
+}
+
+function getDiagramQuotaState(clientIp: string) {
+  const today = getUtcDateKey();
+  // Prune stale days if map grows
+  if (diagramDailyBuckets.size > MAX_TRACKED_IPS) {
+    for (const k of diagramDailyBuckets.keys()) {
+      if (!k.startsWith(today + ':')) diagramDailyBuckets.delete(k);
+    }
+  }
+  const bucketKey = `${today}:${clientIp}`;
+  const used = diagramDailyBuckets.get(bucketKey) || 0;
+  return {
+    bucketKey,
+    limit: DIAGRAM_DAILY_LIMIT,
+    used,
+    remaining: Math.max(0, DIAGRAM_DAILY_LIMIT - used),
+    resetDate: getNextUtcResetIso(),
+  };
+}
+
+function clampFinite(val: unknown, fallback: number, min = -1e4, max = 1e4): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Math.max(min, Math.min(max, val));
+}
+
+function sanitizeDiagramLabel(val: unknown, maxLen: number): string {
+  if (typeof val !== 'string') return '';
+  return stripUnsafeControlChars(val).replace(/[\r\n]+/g, ' ').trim().slice(0, maxLen);
+}
+
+function sanitizeServerDiagram(raw: unknown) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.elements)) return null;
+
+  const xMin = clampFinite(r.xMin, -10);
+  let xMax = clampFinite(r.xMax, 10);
+  if (xMax <= xMin) xMax = xMin + 10;
+
+  const yMin = clampFinite(r.yMin, -10);
+  let yMax = clampFinite(r.yMax, 10);
+  if (yMax <= yMin) yMax = yMin + 10;
+
+  const elements: Array<Record<string, unknown>> = [];
+  for (const item of r.elements.slice(0, 40)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const e = item as Record<string, unknown>;
+    if (typeof e.type !== 'string' || !ALLOWED_DIAGRAM_TYPES.has(e.type)) continue;
+
+    const clean: Record<string, unknown> = {
+      type: e.type,
+      color: typeof e.color === 'string' && ALLOWED_DIAGRAM_COLORS.has(e.color) ? e.color : 'sky',
+      dashed: Boolean(e.dashed),
+      filled: Boolean(e.filled),
+    };
+    const label = sanitizeDiagramLabel(e.label, 80);
+    if (label) clean.label = label;
+    if (typeof e.x === 'number' && Number.isFinite(e.x)) clean.x = clampFinite(e.x, 0);
+    if (typeof e.y === 'number' && Number.isFinite(e.y)) clean.y = clampFinite(e.y, 0);
+    if (typeof e.x2 === 'number' && Number.isFinite(e.x2)) clean.x2 = clampFinite(e.x2, 0);
+    if (typeof e.y2 === 'number' && Number.isFinite(e.y2)) clean.y2 = clampFinite(e.y2, 0);
+    if (typeof e.r === 'number' && Number.isFinite(e.r)) clean.r = clampFinite(e.r, 1, 0.01, 1e4);
+    if (typeof e.w === 'number' && Number.isFinite(e.w)) clean.w = clampFinite(e.w, 1);
+    if (typeof e.h === 'number' && Number.isFinite(e.h)) clean.h = clampFinite(e.h, 1);
+
+    if (Array.isArray(e.points)) {
+      clean.points = e.points
+        .slice(0, 24)
+        .filter((p): p is { x: number; y: number } =>
+          Boolean(p) &&
+          typeof p === 'object' &&
+          typeof (p as { x?: unknown }).x === 'number' &&
+          typeof (p as { y?: unknown }).y === 'number' &&
+          Number.isFinite((p as { x: number }).x) &&
+          Number.isFinite((p as { y: number }).y)
+        )
+        .map((p) => ({ x: clampFinite(p.x, 0), y: clampFinite(p.y, 0) }));
+    }
+
+    if (Array.isArray(e.samples)) {
+      clean.samples = e.samples
+        .slice(0, 80)
+        .filter((p): p is { x: number; y: number } =>
+          Boolean(p) &&
+          typeof p === 'object' &&
+          typeof (p as { x?: unknown }).x === 'number' &&
+          typeof (p as { y?: unknown }).y === 'number' &&
+          Number.isFinite((p as { x: number }).x) &&
+          Number.isFinite((p as { y: number }).y)
+        )
+        .map((p) => ({ x: clampFinite(p.x, 0), y: clampFinite(p.y, 0) }));
+    }
+
+    elements.push(clean);
+  }
+
+  if (elements.length === 0) return null;
+
+  return {
+    title: sanitizeDiagramLabel(r.title, 100) || 'رسم توضيحي للمسألة',
+    subtitle: sanitizeDiagramLabel(r.subtitle, 140) || undefined,
+    showGrid: r.showGrid !== false,
+    showAxes: r.showAxes !== false,
+    xMin,
+    xMax,
+    yMin,
+    yMax,
+    elements,
+  };
+}
+
+const DIAGRAM_RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    needed: {
+      type: 'boolean',
+      description: 'True only if a geometric figure, graph, vector plot, bar chart, or visual diagram genuinely helps understand the math/physics problem.',
+    },
+    reason: {
+      type: 'string',
+      description: 'Short explanation of why the diagram was generated or skipped.',
+    },
+    diagram: {
+      type: 'object',
+      description: 'Structured 2D plot/geometry primitives when needed is true.',
+      properties: {
+        title: { type: 'string' },
+        subtitle: { type: 'string' },
+        showGrid: { type: 'boolean' },
+        showAxes: { type: 'boolean' },
+        xMin: { type: 'number' },
+        xMax: { type: 'number' },
+        yMin: { type: 'number' },
+        yMax: { type: 'number' },
+        elements: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              type: {
+                type: 'string',
+                enum: ['point', 'segment', 'polygon', 'circle', 'vector', 'rect', 'curve', 'label', 'bar'],
+              },
+              x: { type: 'number' },
+              y: { type: 'number' },
+              x2: { type: 'number' },
+              y2: { type: 'number' },
+              r: { type: 'number' },
+              w: { type: 'number' },
+              h: { type: 'number' },
+              points: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: { x: { type: 'number' }, y: { type: 'number' } },
+                  required: ['x', 'y'],
+                },
+              },
+              samples: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: { x: { type: 'number' }, y: { type: 'number' } },
+                  required: ['x', 'y'],
+                },
+              },
+              label: { type: 'string' },
+              color: {
+                type: 'string',
+                enum: ['sky', 'emerald', 'amber', 'rose', 'violet', 'slate'],
+              },
+              dashed: { type: 'boolean' },
+              filled: { type: 'boolean' },
+            },
+            required: ['type'],
+          },
+        },
+      },
+      required: ['title', 'showGrid', 'showAxes', 'xMin', 'xMax', 'yMin', 'yMax', 'elements'],
+    },
+  },
+  required: ['needed', 'reason'],
+};
+
+app.get('/api/ai/diagram-quota', (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const q = getDiagramQuotaState(clientIp);
+  res.json({
+    ok: true,
+    limit: q.limit,
+    used: q.used,
+    remaining: q.remaining,
+    resetDate: q.resetDate,
+  });
+});
+
+app.post('/api/ai/diagram', aiRateLimitMiddleware, async (req, res) => {
+  try {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const quota = getDiagramQuotaState(clientIp);
+
+    if (quota.remaining <= 0) {
+      res.status(429).json({
+        error: `تم استهلاك الحد اليومي لتوليد الصور والرسوم (${DIAGRAM_DAILY_LIMIT}/${DIAGRAM_DAILY_LIMIT}). يتجدد الرصيد غداً تلقائياً.`,
+        quota: {
+          limit: quota.limit,
+          used: quota.used,
+          remaining: 0,
+          resetDate: quota.resetDate,
+        },
+      });
+      return;
+    }
+
+    const rawBody = req.body;
+    if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+      res.status(400).json({ error: 'صيغة الطلب غير صالحة.' });
+      return;
+    }
+    const body = rawBody as Record<string, unknown>;
+    for (const k of Object.keys(body)) {
+      if (!ALLOWED_DIAGRAM_KEYS.has(k)) {
+        res.status(400).json({ error: 'تم إرسال حقل غير مصرح به.' });
+        return;
+      }
+    }
+
+    const rawPrompt = typeof body.prompt === 'string' ? body.prompt : '';
+    if (rawPrompt.includes('\0')) {
+      res.status(400).json({ error: 'النص يحتوي على رموز غير مسموح بها.' });
+      return;
+    }
+    const promptText = stripUnsafeControlChars(rawPrompt).trim().slice(0, 2000);
+    if (!promptText) {
+      res.status(400).json({ error: 'يرجى إدخال نص المسألة أولاً.' });
+      return;
+    }
+
+    const solutionContext =
+      typeof body.solutionContext === 'string' && !body.solutionContext.includes('\0')
+        ? stripUnsafeControlChars(body.solutionContext).trim().slice(0, 1500)
+        : '';
+
+    const langCode =
+      typeof body.lang === 'string' && Object.prototype.hasOwnProperty.call(LANG_NAMES, body.lang)
+        ? body.lang
+        : 'ar';
+    const targetLang = LANG_NAMES[langCode];
+    const force = body.force === true;
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error: 'خدمة توليد الرسوم غير مفعلة حالياً في إعدادات الخادم.',
+      });
+      return;
+    }
+
+    const systemInstruction = [
+      `You are a mathematical diagram designer producing clean, exact 2D Canvas geometry specifications in JSON.`,
+      `Write title, subtitle, reason, and labels strictly in ${targetLang} (keep mathematical symbols/variables clean like x, y, A, B, C, θ, r).`,
+      force
+        ? `ALWAYS set needed: true and generate the best educational diagram (geometry shape, coordinate graph with ~25-40 accurate curve samples, vectors, bars, or number line) for the problem.`
+        : `Set needed: true ONLY when a visual figure genuinely helps (triangles, circles, rectangles, polygons, coordinate curves/parabolas/lines/trig waves, vectors, forces, physics motion diagrams, statistics bar charts). For pure arithmetic like "2+2" or "sin(80)" without graphing context, set needed: false and omit diagram.`,
+      `Ensure coordinates are mathematically exact, well-framed inside [xMin, xMax] and [yMin, yMax] with generous padding so labels never clip.`,
+      `Use only the allowed primitive types (point, segment, polygon, circle, vector, rect, curve, label, bar) and colors (sky, emerald, amber, rose, violet, slate).`,
+    ].join('\n');
+
+    const userInput = solutionContext
+      ? `Problem:\n${promptText}\n\nSolution summary:\n${solutionContext}`
+      : `Problem:\n${promptText}`;
+
+    const interaction = await withTimeout(
+      ai.interactions.create({
+        model: 'gemini-3.5-flash-lite',
+        input: userInput,
+        system_instruction: systemInstruction,
+        generation_config: { thinking_level: 'minimal' },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: DIAGRAM_RESPONSE_SCHEMA,
+        },
+        store: false,
+      }),
+      UPSTREAM_TIMEOUT_MS,
+      'Diagram generation timed out'
+    );
+
+    const rawJson = interaction.output_text?.trim();
+    if (!rawJson) {
+      res.status(502).json({ error: 'تعذر توليد بيانات الرسم التوضيحي. يرجى المحاولة مرة أخرى.' });
+      return;
+    }
+
+    let parsedOut: { needed?: unknown; reason?: unknown; diagram?: unknown };
+    try {
+      parsedOut = JSON.parse(rawJson) as { needed?: unknown; reason?: unknown; diagram?: unknown };
+    } catch {
+      res.status(502).json({ error: 'تعذر قراءة بيانات الرسم من النموذج.' });
+      return;
+    }
+
+    const needed = Boolean(parsedOut.needed);
+    const reason = sanitizeDiagramLabel(parsedOut.reason, 180);
+
+    if (!needed && !force) {
+      res.json({
+        ok: true,
+        needed: false,
+        reason,
+        diagram: null,
+        quota: {
+          limit: quota.limit,
+          used: quota.used,
+          remaining: quota.remaining,
+          resetDate: quota.resetDate,
+        },
+      });
+      return;
+    }
+
+    const cleanDiagram = sanitizeServerDiagram(parsedOut.diagram);
+    if (!cleanDiagram) {
+      res.json({
+        ok: true,
+        needed: false,
+        reason: reason || 'لا يتطلب هذا السؤال رسماً توضيحياً.',
+        diagram: null,
+        quota: {
+          limit: quota.limit,
+          used: quota.used,
+          remaining: quota.remaining,
+          resetDate: quota.resetDate,
+        },
+      });
+      return;
+    }
+
+    // Decrement quota ONLY after a valid diagram is produced
+    const updatedUsed = quota.used + 1;
+    diagramDailyBuckets.set(quota.bucketKey, updatedUsed);
+
+    res.json({
+      ok: true,
+      needed: true,
+      reason,
+      diagram: cleanDiagram,
+      quota: {
+        limit: quota.limit,
+        used: updatedUsed,
+        remaining: Math.max(0, quota.limit - updatedUsed),
+        resetDate: quota.resetDate,
+      },
+    });
+  } catch (err) {
+    console.error(
+      '[/api/ai/diagram] Error:',
+      redactSecrets(err instanceof Error ? err.message : 'Unknown error')
+    );
+    res.status(500).json({ error: 'حدث خطأ مؤقت أثناء توليد الرسم التوضيحي.' });
+  }
+});
+
 async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
@@ -709,7 +1103,9 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath, { dotfiles: 'deny' }));
+    const staticMiddleware = express.static(distPath, { dotfiles: 'deny' });
+    app.use('/mathproai', staticMiddleware);
+    app.use(staticMiddleware);
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });

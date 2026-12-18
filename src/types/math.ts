@@ -81,11 +81,53 @@ export interface UserProfile {
   joinedAt: string;
 }
 
+export type DiagramColor = 'sky' | 'emerald' | 'amber' | 'rose' | 'violet' | 'slate';
+
+export interface DiagramElement {
+  type: 'point' | 'segment' | 'polygon' | 'circle' | 'vector' | 'rect' | 'curve' | 'label' | 'bar';
+  x?: number;
+  y?: number;
+  x2?: number;
+  y2?: number;
+  r?: number;
+  w?: number;
+  h?: number;
+  points?: Array<{ x: number; y: number }>;
+  samples?: Array<{ x: number; y: number }>;
+  label?: string;
+  color?: DiagramColor;
+  dashed?: boolean;
+  filled?: boolean;
+}
+
+export interface DiagramPayload {
+  title: string;
+  subtitle?: string;
+  showGrid: boolean;
+  showAxes: boolean;
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+  elements: DiagramElement[];
+}
+
+export interface DiagramQuota {
+  limit: number;
+  used: number;
+  remaining: number;
+  resetDate: string;
+}
+
 export interface AiChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
   imageDataUrl?: string;
+  diagramImageUrl?: string;
+  diagramTitle?: string;
+  diagramSubtitle?: string;
+  diagramLoading?: boolean;
   lang?: LangCode;
   mode?: 'solve' | 'simplify' | 'verify' | 'study_hint';
   timestamp: string;

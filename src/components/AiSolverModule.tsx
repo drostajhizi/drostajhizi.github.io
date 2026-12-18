@@ -1,11 +1,65 @@
-import React, { useRef, useState } from 'react';
-import { Camera, Eraser, Send, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Camera, Download, Eraser, ImagePlus, Loader2, Send, X } from 'lucide-react';
 import { LANGUAGE_OPTIONS } from '../i18n/translations';
 import {
   buildVerifiedMathContext,
   tryBuildDirectTrigTableResponse,
 } from '../utils/trigQueryResponder';
-import type { AiChatMessage, LangCode } from '../types/math';
+import { isSafeDiagramPayload, renderDiagramToPng } from '../utils/diagramRenderer';
+import type { AiChatMessage, DiagramQuota, LangCode } from '../types/math';
+
+const DIAGRAM_LIMIT_DEFAULT = 4;
+const DIAGRAM_QUOTA_STORAGE_KEY = 'mathpro_ai_diagram_quota_v1';
+const DIAGRAM_AUTO_STORAGE_KEY = 'mathpro_ai_diagram_auto_v1';
+const SAFE_PNG_DATA_URL_RE = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+const API_BASE_RAW = (import.meta.env.VITE_AI_API_BASE || '').trim().replace(/\/+$/, '');
+const API_BASE = /^https?:\/\/[^/\s]+$/i.test(API_BASE_RAW) ? API_BASE_RAW : '';
+const apiUrl = (path: string) => `${API_BASE}${path}`;
+
+function getTodayUtcKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function readLocalDiagramQuota(): DiagramQuota {
+  const today = getTodayUtcKey();
+  try {
+    const raw = localStorage.getItem(DIAGRAM_QUOTA_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const rec = parsed as Record<string, unknown>;
+        if (rec.date === today && typeof rec.used === 'number' && Number.isInteger(rec.used)) {
+          const used = Math.max(0, Math.min(DIAGRAM_LIMIT_DEFAULT, rec.used));
+          return {
+            limit: DIAGRAM_LIMIT_DEFAULT,
+            used,
+            remaining: DIAGRAM_LIMIT_DEFAULT - used,
+            resetDate: `${today}T23:59:59Z`,
+          };
+        }
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return {
+    limit: DIAGRAM_LIMIT_DEFAULT,
+    used: 0,
+    remaining: DIAGRAM_LIMIT_DEFAULT,
+    resetDate: `${today}T23:59:59Z`,
+  };
+}
+
+function saveLocalDiagramQuota(q: DiagramQuota) {
+  try {
+    localStorage.setItem(
+      DIAGRAM_QUOTA_STORAGE_KEY,
+      JSON.stringify({ date: getTodayUtcKey(), used: Math.max(0, Math.min(q.limit, q.used)) })
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
 
 interface AiSolverModuleProps {
   defaultLang: LangCode;
@@ -30,9 +84,61 @@ export const AiSolverModule: React.FC<AiSolverModuleProps> = ({
   const [speed, setSpeed] = useState<'fast' | 'deep'>('fast');
   const [imagePreview, setImagePreview] = useState<{ dataUrl: string; name: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [autoDiagram, setAutoDiagram] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(DIAGRAM_AUTO_STORAGE_KEY) !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [diagramQuota, setDiagramQuota] = useState<DiagramQuota>(() => readLocalDiagramQuota());
+  const [diagramNotice, setDiagramNotice] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const feedEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DIAGRAM_AUTO_STORAGE_KEY, autoDiagram ? 'true' : 'false');
+    } catch {
+      // ignore
+    }
+  }, [autoDiagram]);
+
+  useEffect(() => {
+    let active = true;
+    const syncQuota = async () => {
+      try {
+        const res = await fetch(apiUrl('/api/ai/diagram-quota'));
+        if (!res.ok) return;
+        const ctype = res.headers.get('content-type') || '';
+        if (!ctype.includes('application/json')) return;
+        const j = (await res.json()) as Partial<DiagramQuota> & { ok?: boolean };
+        if (
+          active &&
+          j.ok &&
+          typeof j.limit === 'number' &&
+          typeof j.used === 'number' &&
+          typeof j.remaining === 'number'
+        ) {
+          const synced: DiagramQuota = {
+            limit: j.limit,
+            used: j.used,
+            remaining: j.remaining,
+            resetDate: typeof j.resetDate === 'string' ? j.resetDate : `${getTodayUtcKey()}T23:59:59Z`,
+          };
+          setDiagramQuota(synced);
+          saveLocalDiagramQuota(synced);
+        }
+      } catch {
+        // Offline / static host: keep local quota view cleanly
+      }
+    };
+    syncQuota();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -126,6 +232,130 @@ export const AiSolverModule: React.FC<AiSolverModuleProps> = ({
     reader.readAsDataURL(file);
   };
 
+  const requestDiagramForMessage = async (
+    targetMsgId: string,
+    problemPrompt: string,
+    solutionText: string,
+    force: boolean
+  ) => {
+    if (!problemPrompt.trim()) return;
+    if (diagramQuota.remaining <= 0) {
+      setDiagramNotice(`تم استهلاك الحد اليومي لتوليد الصور (${diagramQuota.limit}/${diagramQuota.limit}). يتجدد غداً تلقائياً.`);
+      return;
+    }
+
+    setDiagramNotice(null);
+    setMessages((prev) =>
+      prev.map((m) => (m.id === targetMsgId ? { ...m, diagramLoading: true } : m))
+    );
+
+    try {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(
+        () => controller.abort(new Error('DIAGRAM_TIMEOUT')),
+        45_000
+      );
+      let res: globalThis.Response;
+      try {
+        res = await fetch(apiUrl('/api/ai/diagram'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            prompt: problemPrompt.slice(0, 2000),
+            solutionContext: solutionText.slice(0, 1500),
+            lang: aiLang,
+            force,
+          }),
+        });
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+
+      if (res.status === 404 || res.status === 405) {
+        if (force) {
+          setDiagramNotice(
+            'توليد الرسوم الذكية يحتاج إلى خادم خلفي لحماية مفتاح الـ API؛ هذه النسخة تعمل كملفات ثابتة بدون خادم (مثل GitHub Pages).'
+          );
+        }
+        return;
+      }
+
+      const respType = res.headers.get('content-type') || '';
+      if (!respType.includes('application/json')) {
+        if (force) {
+          setDiagramNotice('تعذر الوصول إلى خدمة توليد الرسوم على هذا الرابط.');
+        }
+        return;
+      }
+
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        needed?: boolean;
+        reason?: string;
+        diagram?: unknown;
+        quota?: DiagramQuota;
+        error?: string;
+      };
+
+      if (payload.quota) {
+        setDiagramQuota(payload.quota);
+        saveLocalDiagramQuota(payload.quota);
+      }
+
+      if (!res.ok) {
+        if (force && payload.error) {
+          setDiagramNotice(payload.error);
+        }
+        return;
+      }
+
+      if (!payload.needed || !payload.diagram) {
+        if (force) {
+          setDiagramNotice(payload.reason || 'هذا السؤال لا يحتاج إلى رسم توضيحي.');
+        }
+        return;
+      }
+
+      const validSpec = isSafeDiagramPayload(payload.diagram);
+      if (!validSpec) return;
+
+      const pngDataUrl = renderDiagramToPng(validSpec);
+      if (!pngDataUrl) return;
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === targetMsgId
+            ? {
+                ...m,
+                diagramImageUrl: pngDataUrl,
+                diagramTitle: validSpec.title,
+                diagramSubtitle: validSpec.subtitle || payload.reason,
+              }
+            : m
+        )
+      );
+      setTimeout(() => feedEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 60);
+    } catch (diagramErr) {
+      if (force) {
+        const rawMsg = diagramErr instanceof Error ? diagramErr.message : '';
+        const isAbort =
+          rawMsg === 'DIAGRAM_TIMEOUT' ||
+          /abort/i.test(rawMsg) ||
+          (diagramErr instanceof DOMException && diagramErr.name === 'AbortError');
+        setDiagramNotice(
+          isAbort
+            ? 'انتهت مهلة توليد الرسم التوضيحي. يرجى المحاولة مرة أخرى.'
+            : 'تعذر الاتصال بخدمة توليد الرسوم حالياً.'
+        );
+      }
+    } finally {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === targetMsgId ? { ...m, diagramLoading: false } : m))
+      );
+    }
+  };
+
   const sendMessage = async () => {
     const cleanPrompt = prompt.trim();
     if (!cleanPrompt && !imagePreview) return;
@@ -185,11 +415,14 @@ export const AiSolverModule: React.FC<AiSolverModuleProps> = ({
         .map((m) => ({ role: m.role, text: m.text }));
 
       const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), 35_000);
+      const timeoutId = window.setTimeout(
+        () => controller.abort(new Error('REQUEST_TIMEOUT')),
+        60_000
+      );
 
-      let response: globalThis.Response;
+      let accumulated = '';
       try {
-        response = await fetch('/api/ai/solve-stream', {
+        const response = await fetch(apiUrl('/api/ai/solve-stream'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
@@ -203,70 +436,96 @@ export const AiSolverModule: React.FC<AiSolverModuleProps> = ({
             verifiedMathContext,
           }),
         });
+
+        if (!response.ok || !response.body) {
+          if (response.status === 404 || response.status === 405) {
+            throw new Error(
+              'المحلل الذكي يعتمد على خادم خلفي لإبقاء مفتاح الـ API مخفياً بأمان، بينما الاستضافة الثابتة (مثل GitHub Pages) لا تشغّل الخادم الخلفي. يمكنك استخدام جميع الآلات الحاسبة والمختبرات الـ 37 هنا مباشرة، أو فتح المحلل الذكي من رابط التطبيق المنشور الكامل في Google AI Studio.'
+            );
+          }
+          let errText = 'تعذر الاتصال بالخادم.';
+          const ctype = response.headers.get('content-type') || '';
+          if (ctype.includes('application/json')) {
+            try {
+              const j = (await response.json()) as { error?: string };
+              if (j.error) errText = j.error;
+            } catch {
+              // ignore parse error
+            }
+          }
+          throw new Error(errText);
+        }
+
+        const streamType = response.headers.get('content-type') || '';
+        if (!streamType.includes('text/event-stream')) {
+          throw new Error(
+            'المحلل الذكي غير متاح على هذه الاستضافة الثابتة لأن الخادم الخلفي غير مشغّل هنا (للحفاظ على سرية مفتاح الـ API).'
+          );
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split(/\r?\n\r?\n/);
+          buffer = events.pop() || '';
+
+          for (const ev of events) {
+            const line = ev.trim();
+            if (!line.startsWith('data:')) continue;
+            const jsonStr = line.slice(5).trim();
+            if (!jsonStr) continue;
+            try {
+              const payload = JSON.parse(jsonStr) as {
+                delta?: string;
+                done?: boolean;
+                error?: string;
+              };
+              if (payload.error) {
+                throw new Error(payload.error);
+              }
+              if (payload.delta) {
+                accumulated += payload.delta;
+                setMessages((prev) =>
+                  prev.map((m) => (m.id === assistantMsgId ? { ...m, text: accumulated } : m))
+                );
+                feedEndRef.current?.scrollIntoView({ behavior: 'auto' });
+              }
+            } catch (parseErr) {
+              if (parseErr instanceof Error && parseErr.message !== 'Unexpected end of JSON input') {
+                throw parseErr;
+              }
+            }
+          }
+        }
       } finally {
         window.clearTimeout(timeoutId);
       }
 
-      if (!response.ok || !response.body) {
-        let errText = 'تعذر الاتصال بالخادم.';
-        try {
-          const j = (await response.json()) as { error?: string };
-          if (j.error) errText = j.error;
-        } catch {
-          // ignore parse error
-        }
-        throw new Error(errText);
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let accumulated = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split('\n\n');
-        buffer = events.pop() || '';
-
-        for (const ev of events) {
-          const line = ev.trim();
-          if (!line.startsWith('data:')) continue;
-          const jsonStr = line.slice(5).trim();
-          if (!jsonStr) continue;
-          try {
-            const payload = JSON.parse(jsonStr) as {
-              delta?: string;
-              done?: boolean;
-              error?: string;
-            };
-            if (payload.error) {
-              throw new Error(payload.error);
-            }
-            if (payload.delta) {
-              accumulated += payload.delta;
-              setMessages((prev) =>
-                prev.map((m) => (m.id === assistantMsgId ? { ...m, text: accumulated } : m))
-              );
-              feedEndRef.current?.scrollIntoView({ behavior: 'auto' });
-            }
-          } catch (parseErr) {
-            if (parseErr instanceof Error && parseErr.message !== 'Unexpected end of JSON input') {
-              throw parseErr;
-            }
-          }
-        }
-      }
-
       if (!accumulated.trim()) {
-        throw new Error('لم يتم استلام إجابة من النموذج.');
+        throw new Error('لم يتم استلام إجابة من النموذج. يرجى المحاولة مرة أخرى.');
       }
 
       onRecordHistory('الذكاء الاصطناعي AI', userMsg.text.slice(0, 60), accumulated.slice(0, 120));
+
+      // Automatically check if the question needs a visual diagram (limited to 4/day)
+      if (autoDiagram && cleanPrompt && diagramQuota.remaining > 0) {
+        void requestDiagramForMessage(assistantMsgId, cleanPrompt, accumulated, false);
+      }
     } catch (err) {
-      const msgText = err instanceof Error ? err.message : 'حدث خطأ أثناء الاتصال بالمحلل الذكي.';
+      const rawMsg = err instanceof Error ? err.message : '';
+      const isAbort =
+        rawMsg === 'REQUEST_TIMEOUT' ||
+        /abort/i.test(rawMsg) ||
+        (err instanceof DOMException && err.name === 'AbortError');
+      const msgText = isAbort
+        ? 'انتهت مهلة انتظار الرد من الخادم. يرجى المحاولة مرة أخرى أو اختيار الوضع السريع.'
+        : rawMsg || 'حدث خطأ أثناء الاتصال بالمحلل الذكي.';
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantMsgId ? { ...m, text: msgText, isError: true } : m
@@ -329,6 +588,36 @@ export const AiSolverModule: React.FC<AiSolverModuleProps> = ({
               تفكير عميق
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDiagramNotice(null);
+              setAutoDiagram((v) => !v);
+            }}
+            aria-pressed={autoDiagram}
+            title="توليد صورة/رسم توضيحي تلقائياً عند الحاجة (4 مرات يومياً)"
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              diagramQuota.remaining <= 0
+                ? 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-slate-400'
+                : autoDiagram
+                  ? 'border-violet-500/60 bg-violet-600 text-white hover:bg-violet-700'
+                  : 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-violet-400'
+            }`}
+          >
+            <ImagePlus className="w-3.5 h-3.5 shrink-0" />
+            <span>{autoDiagram ? 'توليد صور: مفعّل' : 'توليد صور: متوقف'}</span>
+            <span
+              dir="ltr"
+              className={`rounded px-1.5 py-0.5 font-math text-[10px] font-bold tabular-nums ${
+                autoDiagram && diagramQuota.remaining > 0
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {diagramQuota.remaining}/{diagramQuota.limit}
+            </span>
+          </button>
         </div>
 
         <div className="flex items-center gap-2">
@@ -379,17 +668,90 @@ export const AiSolverModule: React.FC<AiSolverModuleProps> = ({
             <div className="whitespace-pre-wrap break-words">
               {msg.text || (loading && msg.role === 'assistant' ? 'جاري التحليل...' : '')}
             </div>
-            <span
-              className={`mt-1.5 text-[10px] ${
-                msg.role === 'user' ? 'text-sky-100' : 'text-slate-400'
-              }`}
-            >
-              {msg.timestamp}
-            </span>
+
+            {msg.diagramLoading && (
+              <div className="mt-3 flex items-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs text-violet-700 dark:text-violet-300">
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                <span>جاري رسم صورة توضيحية للمسألة...</span>
+              </div>
+            )}
+
+            {msg.diagramImageUrl && SAFE_PNG_DATA_URL_RE.test(msg.diagramImageUrl) && (
+              <div className="mt-3 overflow-hidden rounded-xl border border-slate-700/80 bg-[#070D19]">
+                <img
+                  src={msg.diagramImageUrl}
+                  alt={msg.diagramTitle || 'Generated math diagram'}
+                  className="w-full max-w-[520px] block"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[11px] text-slate-300">
+                  <span className="truncate font-medium">
+                    {msg.diagramSubtitle || msg.diagramTitle || 'رسم توضيحي للمسألة'}
+                  </span>
+                  <a
+                    href={msg.diagramImageUrl}
+                    download="mathpro-diagram.png"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/25 transition-colors"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>تحميل PNG</span>
+                  </a>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              <span
+                className={`text-[10px] ${
+                  msg.role === 'user' ? 'text-sky-100' : 'text-slate-400'
+                }`}
+              >
+                {msg.timestamp}
+              </span>
+              {msg.role === 'assistant' &&
+                msg.id !== 'welcome' &&
+                !msg.isError &&
+                msg.text &&
+                !msg.diagramImageUrl &&
+                !msg.diagramLoading && (
+                  <button
+                    type="button"
+                    disabled={diagramQuota.remaining <= 0}
+                    onClick={() => {
+                      const idx = messages.findIndex((m) => m.id === msg.id);
+                      const prevUser = idx > 0 ? messages[idx - 1] : undefined;
+                      const problemText =
+                        prevUser && prevUser.role === 'user' ? prevUser.text : msg.text;
+                      void requestDiagramForMessage(msg.id, problemText, msg.text, true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-violet-500/35 bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ImagePlus className="w-3 h-3" />
+                    <span>
+                      {diagramQuota.remaining > 0
+                        ? `إنشاء رسم (${diagramQuota.remaining}/${diagramQuota.limit})`
+                        : 'انتهى الحد اليومي (0/4)'}
+                    </span>
+                  </button>
+                )}
+            </div>
           </div>
         ))}
         <div ref={feedEndRef} />
       </div>
+
+      {diagramNotice && (
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          <span>{diagramNotice}</span>
+          <button
+            type="button"
+            onClick={() => setDiagramNotice(null)}
+            className="rounded p-0.5 hover:bg-amber-500/20"
+            aria-label="Dismiss notice"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Quick Prompts & Composer */}
       <div className="mt-4 space-y-3">
