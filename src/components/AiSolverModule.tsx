@@ -141,7 +141,7 @@ export const AiSolverModule: React.FC<AiSolverModuleProps> = ({
   }, []);
 
   const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
-  const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+  const MAX_IMAGE_BYTES = Math.floor(1.4 * 1024 * 1024);
   const RASTER_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
   const verifyClientMagicBytes = async (file: File): Promise<boolean> => {
@@ -199,7 +199,7 @@ export const AiSolverModule: React.FC<AiSolverModuleProps> = ({
         {
           id: String(Date.now()),
           role: 'assistant',
-          text: 'حجم الصورة يتجاوز الحد الأقصى المسموح (5 ميجابايت).',
+          text: 'حجم الصورة يتجاوز الحد الأقصى المسموح (1.4 ميجابايت للصورة، وبحد أقصى 2 ميجابايت للطلب).',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           isError: true,
         },

@@ -117,22 +117,22 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-app.use(express.json({ limit: '8mb' }));
+app.use(express.json({ limit: '2mb' }));
 
 // 4. Clean JSON parsing error handling (never leak parser stack traces)
 app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
   if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
-    res.status(400).json({ error: 'Invalid JSON request payload.' });
+    res.status(400).json({ error: 'صيغة بيانات JSON غير صالحة.' });
     return;
   }
   if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.too.large') {
-    res.status(413).json({ error: 'Request payload exceeds the 8MB limit.' });
+    res.status(413).json({ error: 'حجم الطلب يتجاوز الحد الأقصى المسموح به (2 ميجابايت).' });
     return;
   }
   next(err);
 });
 
-// 5. Strict API transport guards: method allowlist, optional exact-origin CORS, Content-Type enforcement, and CSRF origin check
+// 5. Strict API transport guards: method allowlist, strict exact-origin CORS on all /api routes, Content-Type enforcement, and CSRF origin check
 const ALLOWED_CORS_ORIGINS = new Set<string>();
 for (const entry of (process.env.ALLOWED_ORIGINS || '').split(',')) {
   const trimmed = entry.trim();
@@ -147,6 +147,25 @@ for (const entry of (process.env.ALLOWED_ORIGINS || '').split(',')) {
   }
 }
 
+function collectAllowedServerHosts(req: Request): Set<string> {
+  const allowedHosts = new Set<string>();
+  for (const candidate of [req.get('x-forwarded-host'), req.get('host')]) {
+    if (!candidate) continue;
+    for (const part of candidate.split(',')) {
+      const cleaned = part.trim().toLowerCase();
+      if (cleaned) allowedHosts.add(cleaned);
+    }
+  }
+  if (process.env.APP_URL) {
+    try {
+      allowedHosts.add(new URL(process.env.APP_URL).host.toLowerCase());
+    } catch {
+      // ignore invalid APP_URL
+    }
+  }
+  return allowedHosts;
+}
+
 const API_ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST', 'OPTIONS']);
 app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   const method = req.method.toUpperCase();
@@ -155,11 +174,23 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
     return;
   }
 
+  const allowedHosts = collectAllowedServerHosts(req);
   const originHeader = req.get('origin');
   let normalizedOrigin = '';
+  let originHost = '';
   if (originHeader) {
+    if (originHeader.trim().toLowerCase() === 'null') {
+      res.status(403).json({ error: 'تم رفض الطلب لأنه قادم من نطاق غير مصرح به.' });
+      return;
+    }
     try {
-      normalizedOrigin = new URL(originHeader).origin.toLowerCase();
+      const parsedOrigin = new URL(originHeader);
+      if (parsedOrigin.protocol !== 'https:' && parsedOrigin.protocol !== 'http:') {
+        res.status(403).json({ error: 'Invalid request origin.' });
+        return;
+      }
+      normalizedOrigin = parsedOrigin.origin.toLowerCase();
+      originHost = parsedOrigin.host.toLowerCase();
     } catch {
       res.status(403).json({ error: 'Invalid request origin.' });
       return;
@@ -167,21 +198,25 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   }
 
   const isAllowedCorsOrigin = Boolean(normalizedOrigin && ALLOWED_CORS_ORIGINS.has(normalizedOrigin));
+  const isSameOrigin = Boolean(originHost && allowedHosts.size > 0 && allowedHosts.has(originHost));
+
   if (isAllowedCorsOrigin) {
     res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     res.setHeader('Access-Control-Max-Age', '600');
   }
 
-  if (method === 'OPTIONS') {
-    if (!originHeader || isAllowedCorsOrigin) {
-      res.status(204).end();
-      return;
-    }
+  // Strictly block any browser request whose Origin is neither explicitly listed in ALLOWED_ORIGINS nor same-origin
+  if (originHeader && !isAllowedCorsOrigin && !isSameOrigin) {
     res.status(403).json({ error: 'تم رفض الطلب لأنه قادم من نطاق غير مصرح به.' });
+    return;
+  }
+
+  if (method === 'OPTIONS') {
+    res.status(204).end();
     return;
   }
 
@@ -191,36 +226,8 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
       return;
     }
 
-    const allowedHosts = new Set<string>();
-    for (const candidate of [req.get('x-forwarded-host'), req.get('host')]) {
-      if (!candidate) continue;
-      for (const part of candidate.split(',')) {
-        const cleaned = part.trim().toLowerCase();
-        if (cleaned) allowedHosts.add(cleaned);
-      }
-    }
-    if (process.env.APP_URL) {
-      try {
-        allowedHosts.add(new URL(process.env.APP_URL).host.toLowerCase());
-      } catch {
-        // ignore invalid APP_URL
-      }
-    }
-
     const refererHeader = req.get('referer');
-
-    if (originHeader) {
-      try {
-        const originHost = new URL(originHeader).host.toLowerCase();
-        if (!isAllowedCorsOrigin && (allowedHosts.size === 0 || !allowedHosts.has(originHost))) {
-          res.status(403).json({ error: 'تم رفض الطلب لأنه قادم من نطاق غير مصرح به.' });
-          return;
-        }
-      } catch {
-        res.status(403).json({ error: 'Invalid request origin.' });
-        return;
-      }
-    } else if (refererHeader) {
+    if (!originHeader && refererHeader) {
       try {
         const refUrl = new URL(refererHeader);
         const refHost = refUrl.host.toLowerCase();
@@ -241,30 +248,37 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-// 6. Dual-tier sliding-window rate limiters (global API flood guard + strict burst/minute AI limits)
+// 6. In-memory sliding-window rate limiters (global API guard + strict 8 AI requests/minute per IP)
 const GLOBAL_RATE_WINDOW_MS = 60_000;
 const GLOBAL_RATE_MAX = 120;
 const AI_MINUTE_WINDOW_MS = 60_000;
-const AI_MINUTE_MAX = 20;
-const AI_BURST_WINDOW_MS = 10_000;
-const AI_BURST_MAX = 5;
+const AI_MINUTE_MAX = 8;
 const MAX_TRACKED_IPS = 2000;
+const AI_RATE_LIMIT_ERROR_MSG = 'تم تجاوز الحد المسموح من الطلبات، يرجى الانتظار دقيقة والمحاولة مرة أخرى';
 
 const globalRateBuckets = new Map<string, number[]>();
 const aiRateBuckets = new Map<string, number[]>();
 
 function pruneBucketMap(map: Map<string, number[]>, windowMs: number, now: number) {
-  if (map.size <= MAX_TRACKED_IPS) return;
   for (const [ip, timestamps] of map.entries()) {
     const alive = timestamps.filter((ts) => now - ts < windowMs);
     if (alive.length === 0) map.delete(ip);
     else map.set(ip, alive);
   }
-  if (map.size > MAX_TRACKED_IPS) {
+  while (map.size > MAX_TRACKED_IPS) {
     const firstKey = map.keys().next().value;
-    if (firstKey) map.delete(firstKey);
+    if (!firstKey) break;
+    map.delete(firstKey);
   }
 }
+
+// Periodically evict stale rate-limit buckets to bound memory usage
+const rateCleanupTimer = setInterval(() => {
+  const now = Date.now();
+  pruneBucketMap(globalRateBuckets, GLOBAL_RATE_WINDOW_MS, now);
+  pruneBucketMap(aiRateBuckets, AI_MINUTE_WINDOW_MS, now);
+}, 5 * 60_000);
+rateCleanupTimer.unref();
 
 app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
@@ -274,13 +288,15 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   if (recent.length >= GLOBAL_RATE_MAX) {
     const retryAfterSec = Math.max(1, Math.ceil((GLOBAL_RATE_WINDOW_MS - (now - recent[0])) / 1000));
     res.setHeader('Retry-After', String(retryAfterSec));
-    res.status(429).json({ error: 'تم تجاوز حد طلبات الواجهة البرمجية. يرجى المحاولة لاحقاً.' });
+    res.status(429).json({ error: AI_RATE_LIMIT_ERROR_MSG });
     return;
   }
 
   recent.push(now);
   globalRateBuckets.set(clientIp, recent);
-  pruneBucketMap(globalRateBuckets, GLOBAL_RATE_WINDOW_MS, now);
+  if (globalRateBuckets.size > MAX_TRACKED_IPS) {
+    pruneBucketMap(globalRateBuckets, GLOBAL_RATE_WINDOW_MS, now);
+  }
   next();
 });
 
@@ -288,25 +304,15 @@ function aiRateLimitMiddleware(req: Request, res: Response, next: NextFunction) 
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
   const now = Date.now();
   const recentMinute = (aiRateBuckets.get(clientIp) || []).filter((ts) => now - ts < AI_MINUTE_WINDOW_MS);
-  const recentBurst = recentMinute.filter((ts) => now - ts < AI_BURST_WINDOW_MS);
 
   res.setHeader('X-RateLimit-Limit', String(AI_MINUTE_MAX));
   res.setHeader('X-RateLimit-Remaining', String(Math.max(0, AI_MINUTE_MAX - recentMinute.length)));
-
-  if (recentBurst.length >= AI_BURST_MAX) {
-    const retryAfterSec = Math.max(1, Math.ceil((AI_BURST_WINDOW_MS - (now - recentBurst[0])) / 1000));
-    res.setHeader('Retry-After', String(retryAfterSec));
-    res.status(429).json({
-      error: `تم إرسال عدة طلبات متتالية بسرعة. يرجى الانتظار ${retryAfterSec} ثانية ثم المحاولة مجدداً.`,
-    });
-    return;
-  }
 
   if (recentMinute.length >= AI_MINUTE_MAX) {
     const retryAfterSec = Math.max(1, Math.ceil((AI_MINUTE_WINDOW_MS - (now - recentMinute[0])) / 1000));
     res.setHeader('Retry-After', String(retryAfterSec));
     res.status(429).json({
-      error: `تم تجاوز حد الطلبات المسموح به. يرجى الانتظار ${retryAfterSec} ثانية ثم المحاولة مجدداً.`,
+      error: AI_RATE_LIMIT_ERROR_MSG,
     });
     return;
   }
@@ -314,7 +320,9 @@ function aiRateLimitMiddleware(req: Request, res: Response, next: NextFunction) 
   recentMinute.push(now);
   aiRateBuckets.set(clientIp, recentMinute);
   res.setHeader('X-RateLimit-Remaining', String(Math.max(0, AI_MINUTE_MAX - recentMinute.length)));
-  pruneBucketMap(aiRateBuckets, AI_MINUTE_WINDOW_MS, now);
+  if (aiRateBuckets.size > MAX_TRACKED_IPS) {
+    pruneBucketMap(aiRateBuckets, AI_MINUTE_WINDOW_MS, now);
+  }
 
   next();
 }
@@ -353,7 +361,12 @@ const ALLOWED_AI_KEYS = new Set([
 ]);
 const STRICT_RASTER_DATA_URL_RE = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
 const MAX_PROMPT_CHARS = 4000;
-const MAX_IMAGE_BASE64_CHARS = 7_000_000; // ~5 MB binary image
+const MAX_HISTORY_ITEMS = 12;
+const MAX_HISTORY_TEXT_CHARS = 2000;
+const MAX_VERIFIED_CONTEXT_CHARS = 2000;
+const MAX_DIAGRAM_PROMPT_CHARS = 2000;
+const MAX_DIAGRAM_CONTEXT_CHARS = 4000;
+const MAX_IMAGE_BASE64_CHARS = 1_960_000; // ~1.4 MB binary image (fits within 2 MB JSON envelope)
 const UPSTREAM_TIMEOUT_MS = 25_000;
 
 function stripUnsafeControlChars(input: string): string {
@@ -467,7 +480,7 @@ function parseAiRequest(rawBody: unknown): { ok: true; data: ValidatedAiRequest 
       };
     }
     if (match[2].length > MAX_IMAGE_BASE64_CHARS) {
-      return { ok: false, status: 413, error: 'حجم الصورة يتجاوز الحد المسموح (5 ميجابايت).' };
+      return { ok: false, status: 413, error: 'حجم الصورة يتجاوز الحد المسموح به (بحد أقصى 2 ميجابايت للطلب).' };
     }
     const normalizedMime = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
     if (!verifyImageMagicBytes(normalizedMime, match[2])) {
@@ -498,10 +511,19 @@ function parseAiRequest(rawBody: unknown): { ok: true; data: ValidatedAiRequest 
   const isDeep = body.speed === 'deep';
 
   const history: Array<{ role: 'user' | 'assistant'; text: string }> = [];
-  if (Array.isArray(body.history)) {
+  if (body.history !== undefined) {
+    if (!Array.isArray(body.history)) {
+      return { ok: false, status: 400, error: 'صيغة سجل المحادثة غير صالحة.' };
+    }
+    if (body.history.length > MAX_HISTORY_ITEMS) {
+      return { ok: false, status: 400, error: `سجل المحادثة يتجاوز الحد الأقصى (${MAX_HISTORY_ITEMS} رسالة).` };
+    }
     for (const item of body.history.slice(-3)) {
       if (item && typeof item === 'object' && !Array.isArray(item)) {
         const rec = item as Record<string, unknown>;
+        if (typeof rec.text === 'string' && rec.text.length > MAX_HISTORY_TEXT_CHARS) {
+          return { ok: false, status: 400, error: 'إحدى رسائل السجل تتجاوز الحد الأقصى للطول.' };
+        }
         if ((rec.role === 'user' || rec.role === 'assistant') && typeof rec.text === 'string' && !rec.text.includes('\0')) {
           const cleanText = stripUnsafeControlChars(rec.text).trim().slice(0, 1500);
           if (cleanText) history.push({ role: rec.role, text: cleanText });
@@ -510,6 +532,15 @@ function parseAiRequest(rawBody: unknown): { ok: true; data: ValidatedAiRequest 
     }
   }
 
+  if (body.verifiedMathContext !== undefined && typeof body.verifiedMathContext !== 'string') {
+    return { ok: false, status: 400, error: 'صيغة السياق الرياضي غير صالحة.' };
+  }
+  if (
+    typeof body.verifiedMathContext === 'string' &&
+    body.verifiedMathContext.length > MAX_VERIFIED_CONTEXT_CHARS
+  ) {
+    return { ok: false, status: 400, error: 'السياق الرياضي يتجاوز الحد الأقصى المسموح به.' };
+  }
   const verifiedContext =
     typeof body.verifiedMathContext === 'string' ? sanitizeVerifiedMathContext(body.verifiedMathContext) : '';
 
@@ -1019,17 +1050,37 @@ app.post('/api/ai/diagram', aiRateLimitMiddleware, async (req, res) => {
       }
     }
 
+    if (body.prompt !== undefined && typeof body.prompt !== 'string') {
+      res.status(400).json({ error: 'صيغة نص المسألة غير صالحة.' });
+      return;
+    }
     const rawPrompt = typeof body.prompt === 'string' ? body.prompt : '';
     if (rawPrompt.includes('\0')) {
       res.status(400).json({ error: 'النص يحتوي على رموز غير مسموح بها.' });
       return;
     }
-    const promptText = stripUnsafeControlChars(rawPrompt).trim().slice(0, 2000);
+    const trimmedPrompt = stripUnsafeControlChars(rawPrompt).trim();
+    if (trimmedPrompt.length > MAX_DIAGRAM_PROMPT_CHARS) {
+      res.status(400).json({ error: `نص المسألة يتجاوز الحد الأقصى (${MAX_DIAGRAM_PROMPT_CHARS} حرف).` });
+      return;
+    }
+    const promptText = trimmedPrompt;
     if (!promptText) {
       res.status(400).json({ error: 'يرجى إدخال نص المسألة أولاً.' });
       return;
     }
 
+    if (body.solutionContext !== undefined && typeof body.solutionContext !== 'string') {
+      res.status(400).json({ error: 'صيغة سياق الحل غير صالحة.' });
+      return;
+    }
+    if (
+      typeof body.solutionContext === 'string' &&
+      body.solutionContext.length > MAX_DIAGRAM_CONTEXT_CHARS
+    ) {
+      res.status(400).json({ error: `سياق الحل يتجاوز الحد الأقصى (${MAX_DIAGRAM_CONTEXT_CHARS} حرف).` });
+      return;
+    }
     const solutionContext =
       typeof body.solutionContext === 'string' && !body.solutionContext.includes('\0')
         ? stripUnsafeControlChars(body.solutionContext).trim().slice(0, 1500)
