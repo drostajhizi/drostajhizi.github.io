@@ -147,15 +147,30 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
       return;
     }
 
-    const rawHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim().toLowerCase();
+    const allowedHosts = new Set<string>();
+    for (const candidate of [req.get('x-forwarded-host'), req.get('host')]) {
+      if (!candidate) continue;
+      for (const part of candidate.split(',')) {
+        const cleaned = part.trim().toLowerCase();
+        if (cleaned) allowedHosts.add(cleaned);
+      }
+    }
+    if (process.env.APP_URL) {
+      try {
+        allowedHosts.add(new URL(process.env.APP_URL).host.toLowerCase());
+      } catch {
+        // ignore invalid APP_URL
+      }
+    }
+
     const originHeader = req.get('origin');
     const refererHeader = req.get('referer');
 
     if (originHeader) {
       try {
         const originHost = new URL(originHeader).host.toLowerCase();
-        if (!rawHost || originHost !== rawHost) {
-          res.status(403).json({ error: 'Cross-origin API requests are not permitted.' });
+        if (allowedHosts.size === 0 || !allowedHosts.has(originHost)) {
+          res.status(403).json({ error: 'تم رفض الطلب لأنه قادم من نطاق غير مصرح به.' });
           return;
         }
       } catch {
@@ -165,8 +180,8 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
     } else if (refererHeader) {
       try {
         const refHost = new URL(refererHeader).host.toLowerCase();
-        if (!rawHost || refHost !== rawHost) {
-          res.status(403).json({ error: 'Cross-origin referer is not permitted.' });
+        if (allowedHosts.size === 0 || !allowedHosts.has(refHost)) {
+          res.status(403).json({ error: 'تم رفض الطلب لأنه قادم من مصدر غير مصرح به.' });
           return;
         }
       } catch {

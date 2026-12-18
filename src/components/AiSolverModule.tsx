@@ -443,7 +443,7 @@ export const AiSolverModule: React.FC<AiSolverModuleProps> = ({
               'المحلل الذكي يعتمد على خادم خلفي لإبقاء مفتاح الـ API مخفياً بأمان، بينما الاستضافة الثابتة (مثل GitHub Pages) لا تشغّل الخادم الخلفي. يمكنك استخدام جميع الآلات الحاسبة والمختبرات الـ 37 هنا مباشرة، أو فتح المحلل الذكي من رابط التطبيق المنشور الكامل في Google AI Studio.'
             );
           }
-          let errText = 'تعذر الاتصال بالخادم.';
+          let errText = `تعذر الاتصال بالخادم (رمز الحالة: ${response.status}).`;
           const ctype = response.headers.get('content-type') || '';
           if (ctype.includes('application/json')) {
             try {
