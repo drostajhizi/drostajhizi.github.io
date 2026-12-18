@@ -1,0 +1,158 @@
+export type LangCode = 'ar' | 'en' | 'fr' | 'es' | 'de' | 'tr' | 'ru' | 'zh';
+
+export type RoundingMode = 'auto' | '0' | '1' | '2' | '3' | '4' | '6' | 'exact';
+
+export type AngleMode = 'DEG' | 'RAD';
+
+export type ModuleId =
+  | 'mod-calc'
+  | 'mod-equations'
+  | 'mod-calculus'
+  | 'mod-functions'
+  | 'mod-complex'
+  | 'mod-ratios'
+  | 'mod-shapes2d'
+  | 'mod-trig'
+  | 'mod-graph'
+  | 'mod-3d'
+  | 'mod-matrices'
+  | 'mod-stats'
+  | 'mod-finance'
+  | 'mod-number-theory'
+  | 'mod-adv-algebra'
+  | 'mod-discrete'
+  | 'mod-analytic'
+  | 'mod-linear-pro'
+  | 'mod-multivar'
+  | 'mod-diffgeom'
+  | 'mod-numtheory-pro'
+  | 'mod-stochastic'
+  | 'mod-opt-control'
+  | 'mod-special-fns'
+  | 'mod-pde-physics'
+  | 'mod-algo-coding'
+  | 'mod-astro-coord'
+  | 'mod-econ-or'
+  | 'mod-pure-visual'
+  | 'mod-ai'
+  | 'mod-exam'
+  | 'mod-plans'
+  | 'mod-formulas'
+  | 'mod-currency'
+  | 'mod-health'
+  | 'mod-extras'
+  | 'mod-history';
+
+export interface SolutionStep {
+  title: string;
+  detail: string;
+  formula?: string;
+}
+
+export interface SolutionResult {
+  banner: string;
+  steps: SolutionStep[];
+  metrics?: Array<{ label: string; value: string }>;
+}
+
+export interface HistoryRecord {
+  id: string;
+  category: string;
+  moduleId: ModuleId;
+  query: string;
+  result: string;
+  timestamp: string;
+  pinned?: boolean;
+  note?: string;
+}
+
+export interface CalcTapeItem {
+  id: string;
+  expr: string;
+  result: string;
+  angleMode: AngleMode;
+  timestamp: string;
+}
+
+export interface UserProfile {
+  name: string;
+  email?: string;
+  isGuest: boolean;
+  joinedAt: string;
+}
+
+export interface AiChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  imageDataUrl?: string;
+  lang?: LangCode;
+  mode?: 'solve' | 'simplify' | 'verify' | 'study_hint';
+  timestamp: string;
+  isError?: boolean;
+}
+
+export type Shape2DType =
+  | 'triangle_sss'
+  | 'triangle_bh'
+  | 'circle'
+  | 'rectangle'
+  | 'square'
+  | 'trapezoid'
+  | 'rhombus'
+  | 'parallelogram'
+  | 'polygon'
+  | 'ellipse';
+
+export type TrigMode =
+  | 'ratios'
+  | 'inverse'
+  | 'law_cos'
+  | 'law_sin'
+  | 'pythagoras'
+  | 'deg_rad';
+
+export type Solid3DType =
+  | 'cube'
+  | 'box'
+  | 'sphere'
+  | 'cylinder'
+  | 'cone'
+  | 'pyramid';
+
+export interface StudyPracticeQuestion {
+  id: string;
+  promptAr: string;
+  promptEn: string;
+  answer: number;
+  tolerance?: number;
+  hintAr: string;
+  hintEn: string;
+}
+
+export interface StudyLesson {
+  id: string;
+  week: number;
+  titleAr: string;
+  titleEn: string;
+  durationMin: number;
+  targetModule: ModuleId;
+  summaryAr: string;
+  summaryEn: string;
+  keyFormulas: string[];
+  practice: StudyPracticeQuestion;
+}
+
+export interface StudyPlan {
+  id: string;
+  titleAr: string;
+  titleEn: string;
+  audienceAr: string;
+  audienceEn: string;
+  levelAr: string;
+  levelEn: string;
+  durationWeeks: number;
+  descriptionAr: string;
+  descriptionEn: string;
+  lessons: StudyLesson[];
+}

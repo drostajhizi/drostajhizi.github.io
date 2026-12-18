@@ -1,0 +1,6 @@
+{
+  "name": "MathPro Studio",
+  "description": "Comprehensive mathematical, geometric, graphing, 3D spatial, and AI-assisted computation platform with structured study plans and multi-language support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
