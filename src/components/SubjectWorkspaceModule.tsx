@@ -7,6 +7,7 @@ import {
   Bot,
   Calculator,
   Check,
+  ClipboardCheck,
   Copy,
   Dna,
   FlaskConical,
@@ -17,6 +18,7 @@ import {
   Search,
   Sparkles,
   Type,
+  Wand2,
   Wrench,
 } from 'lucide-react';
 import type { TranslationBundle } from '../i18n/translations';
@@ -43,6 +45,8 @@ import {
 } from '../data/arabicEnglishRichContent';
 import { SubjectAiTutor, type AiSubjectId } from './SubjectAiTutor';
 import { ArabicEvaluatorPanel, type ArabicEvalMode } from './ArabicEvaluatorPanel';
+import { SmartEvaluatorsPanel } from './SmartEvaluatorsPanel';
+import { TopicQuizPanel } from './TopicQuizPanel';
 import type { ScienceBranchId } from './HomePortalModule';
 
 export type WorkspaceSubject = 'arabic' | 'english' | 'science' | 'math';
@@ -60,6 +64,8 @@ interface SubjectWorkspaceModuleProps {
 type InnerTab =
   | 'tools'
   | 'evaluator'
+  | 'smart-eval'
+  | 'quiz'
   | 'guide'
   | 'irab'
   | 'expression'
@@ -602,6 +608,34 @@ export const SubjectWorkspaceModule: React.FC<SubjectWorkspaceModuleProps> = ({
             </button>
           )}
 
+          {subject !== 'math' && (
+            <button
+              type="button"
+              onClick={() => setTab('smart-eval')}
+              className={tabBtnCls(tab === 'smart-eval', true)}
+            >
+              <Wand2 className="h-3.5 w-3.5" />
+              <span>
+                {subject === 'arabic'
+                  ? isAr
+                    ? 'أدوات التقييم الذكية (8)'
+                    : 'Smart AI Evaluators (8)'
+                  : subject === 'science'
+                    ? isAr
+                      ? 'أدوات التقييم الذكية (9)'
+                      : 'Smart AI Evaluators (9)'
+                    : isAr
+                      ? 'أدوات التقييم الذكية (8)'
+                      : 'Smart AI Evaluators (8)'}
+              </span>
+            </button>
+          )}
+
+          <button type="button" onClick={() => setTab('quiz')} className={tabBtnCls(tab === 'quiz', true)}>
+            <ClipboardCheck className="h-3.5 w-3.5" />
+            <span>{isAr ? 'اختبار شامل / بأي موضوع' : 'Topic & Full Quiz'}</span>
+          </button>
+
           <button type="button" onClick={() => setTab('ai')} className={tabBtnCls(tab === 'ai', true)}>
             <Sparkles className="h-3.5 w-3.5" />
             <span>{isAr ? 'المعلم الذكي AI' : 'AI Tutor'}</span>
@@ -890,6 +924,34 @@ export const SubjectWorkspaceModule: React.FC<SubjectWorkspaceModuleProps> = ({
           key={evalInitMode}
           lang={lang}
           initialMode={evalInitMode}
+          onRecordHistory={onRecordHistory}
+        />
+      )}
+
+      {/* SMART AI EVALUATORS (25 FEATURES: Arabic 8 · Science 9 · English 8) */}
+      {tab === 'smart-eval' && subject !== 'math' && (
+        <SmartEvaluatorsPanel
+          subject={subject}
+          scienceBranch={subject === 'science' ? scienceBranch : undefined}
+          lang={lang}
+          onRecordHistory={onRecordHistory}
+          onOpenArabicCoreEval={
+            subject === 'arabic'
+              ? () => {
+                  setEvalInitMode('essay');
+                  setTab('evaluator');
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {/* PER-TOPIC & COMPREHENSIVE QUIZ (ALL 4 SUBJECTS) */}
+      {tab === 'quiz' && (
+        <TopicQuizPanel
+          subject={subject}
+          scienceBranch={subject === 'science' ? scienceBranch : undefined}
+          lang={lang}
           onRecordHistory={onRecordHistory}
         />
       )}

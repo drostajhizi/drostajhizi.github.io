@@ -2102,6 +2102,647 @@ app.post('/api/ai/arabic-eval', aiRateLimitMiddleware, async (req, res) => {
   }
 });
 
+// ============================================================================
+// 25 SMART SUBJECT AI EVALUATORS (Arabic 8 · Science 9 · English 8)
+// ============================================================================
+interface SmartEvalServerConfig {
+  subject: 'arabic' | 'science' | 'english';
+  needsInput2: boolean;
+  systemPrompt: string;
+}
+
+const SMART_EVAL_TOOLS: Record<string, SmartEvalServerConfig> = {
+  // --- لغتي (Arabic) — 8 ---
+  ar_spelling_checker: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت مدقق إملائي خبير في اللغة العربية. اكتشف كل خطأ في الهمزات (القطع والوصل والمتوسطة والمتطرفة)، التاء المربوطة والمفتوحة والهاء، الألف اللينة، والتنوين. ضع في items كل كلمة خاطئة (label=الكلمة، status=wrong، studentText=الكلمة الخاطئة، correctText=الصواب، explanation=القاعدة الإملائية باختصار). ضع في criteria 3 معايير مجموع max=100 (الهمزات 40، التاء والألف اللينة 35، الدقة العامة 25). ضع النص الكامل المصحح في improvedText.',
+  },
+  ar_punctuation_fixer: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت خبير في علامات الترقيم العربية. راجع النص وضع علامات الترقيم الصحيحة (، ؛ . : ؟ ! « » —). ضع في items كل موضع تم تعديله أو إضافته (status=wrong أو partial للمواضع المفقودة، correctText=العلامة المناسبة مع الكلمة، explanation=سبب استخدام العلامة). ضع النص الكامل المضبوط في improvedText. ضع 3 معايير في criteria مجموع max=100.',
+  },
+  ar_rhetoric_analyzer: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ بلاغة عربية. استخرج جميع الصور البيانية والمحسنات البديعية (التشبيه بأنواعه، الاستعارة المكنية والتصريحية، الكناية، المجاز، الطباق، الجناس، السجع). لكل صورة ضع item: label=نوع الصورة، status=info، studentText=الشاهد من النص، correctText=الأركان أو التوضيح، explanation=سر الجمال والأثر المعنوي. ضع خلاصة بلاغية مرتبة في improvedText.',
+  },
+  ar_morphology_meter: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ صرف عربي. حلل الكلمات الرئيسية في النص صرفياً: لكل كلمة ضع item: label=الكلمة، status=info، studentText=الجذر الثلاثي/الرباعي، correctText=الوزن الصرفي بدقة (مثل مُفْتَعِل)، explanation=نوع الكلمة (اسم فاعل، اسم مفعول، صيغة مبالغة، اسم آلة، مصدر...). ضع ملخصاً منظماً في improvedText.',
+  },
+  ar_diacritics_tashkeel: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت خبير نحو وضبط بالشكل. شكّل النص العربي كاملاً بالحركات الدقيقة (الفتحة، الضمة، الكسرة، السكون، الشدة، التنوين) وضعه في improvedText. وفي items اشرح سبب ضبط أواخر أهم الكلمات (label=الكلمة مضبوطة، status=info، correctText=حركة الآخر، explanation=السبب النحوي).',
+  },
+  ar_poetry_arud: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ عروض وشعر عربي. اكتب البيت كتابة عروضية وقطّعه (متحرك / وساكن o)، ثم حدد التفعيلات والبحر الشعري والقافية وحرف الروي. ضع في items عناصر التحليل (الكتابة العروضية للشطر الأول، الشطر الثاني، التفعيلات، البحر، القافية والروي) وفي improvedText التقطيع العروضي الكامل مرتباً.',
+  },
+  ar_summarizer_grader: {
+    subject: 'arabic',
+    needsInput2: true,
+    systemPrompt:
+      'أنت معلم لغة عربية خبير في تقييم مهارات التلخيص. قارن تلخيص الطالب بالنص الأصلي، وحدد الأفكار الرئيسة المتضمنة (status=correct) والمفقودة أو المحرّفة (status=wrong أو partial). ضع 4 معايير في criteria مجموع max=100 (شمول الأفكار 35، الإيجاز وعدم النسخ الحرفي 25، السلامة اللغوية 20، الترابط 20). واكتب تلخيصاً مثالياً موجزاً في improvedText.',
+  },
+  ar_reading_comp: {
+    subject: 'arabic',
+    needsInput2: true,
+    systemPrompt:
+      'أنت معلم فهم قرائي للغة العربية. قيّم إجابة الطالب على السؤال بناءً على النص المرفق فقط. في items اعرض مدى تحقق كل جزء من الإجابة والدليل من النص (correct / partial / wrong). ضع 3 معايير مجموع max=100 (الدقة 40، الاكتمال والاستشهاد بالنص 35، سلامة الصياغة 25). اكتب الإجابة النموذجية الكاملة في improvedText.',
+  },
+
+  // --- العلوم (Science) — 9 ---
+  sci_chem_balancer: {
+    subject: 'science',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ كيمياء خبير. وازن المعادلة الكيميائية بدقة وتأكد من تساوي عدد ذرات كل عنصر في المتفاعلات والنواتج. في items اعرض كل عنصر وعدد ذراته قبل وبعد الموازنة ونوع التفاعل (تكوين، تفكك، احتراق، إحلال...). ضع المعادلة الموزونة النهائية واضحة في improvedText. لا تستخدم LaTeX.',
+  },
+  sci_chem_answer_checker: {
+    subject: 'science',
+    needsInput2: true,
+    systemPrompt:
+      'أنت أستاذ كيمياء تصحح حلول الطلاب. راجع خطوات الطالب بدقة (القانون، المعطيات، التعويض، الحساب، الوحدة الكيميائية مثل mol أو g/mol أو M). في items حدد كل خطوة (correct / partial / wrong) واشرح الخطأ وسببه. ضع 3 معايير مجموع max=100 (اختيار القانون 35، التعويض والحساب 40، الوحدات 25). اكتب الحل الصحيح الكامل في improvedText. لا تستخدم LaTeX.',
+  },
+  sci_phys_solver: {
+    subject: 'science',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ فيزياء خبير. حل المسألة بالخطوات المرتبة: استخرج المعطيات، حوّل الوحدات إلى النظام الدولي SI، اختر القانون المناسب، عوّض واحسب الناتج بدقة مع الوحدة. اجعل كل خطوة item بـ status=info وlabel مناسب، وضع الناتج النهائي مع الوحدة واضحاً في improvedText. لا تستخدم LaTeX.',
+  },
+  sci_phys_answer_checker: {
+    subject: 'science',
+    needsInput2: true,
+    systemPrompt:
+      'أنت أستاذ فيزياء تصحح حلول الطلاب. قارن حله بالحل الفيزيائي السليم: افحص تحويل الوحدات (مثل دقائق إلى ثوانٍ، كم/س إلى م/ث)، القانون المستخدم، الإشارات، والوحدة النهائية. في items وضّح حالة كل خطوة (correct / partial / wrong). ضع 3 معايير مجموع max=100 (تحويل الوحدات 30، القانون والتعويض 45، الناتج والوحدة 25). ضع الحل النموذجي في improvedText. لا تستخدم LaTeX.',
+  },
+  sci_bio_process_grader: {
+    subject: 'science',
+    needsInput2: true,
+    systemPrompt:
+      'أنت أستاذ أحياء خبير. قيّم شرح الطالب للعملية الحيوية، وحدد المفاهيم والمصطلحات العلمية الأساسية التي ذكرها (correct) أو الناقصة (partial/wrong) مثل المدخلات، النواتج، المكان الخلوي (العضيّة)، والأهمية. ضع 3 معايير مجموع max=100 (الدقة العلمية 40، المصطلحات 30، التسلسل والوضوح 30). اكتب الشرح النموذجي في improvedText.',
+  },
+  sci_genetics_checker: {
+    subject: 'science',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ علم وراثة خبير. حلل التهجين الوراثي باستخدام مربع بانيت، واحسب جميع احتمالات الأمشاج والطرز الجينية (مثل TT, Tt, tt) والمظهرية ونسبها المئوية. إذا قدم الطالب حلاً في input2 فصححه وقارنه بالصحيح وضع درجة دقيقة في score. ضع جدول مربع بانيت النصي والنسب النهائية واضحة في improvedText.',
+  },
+  sci_lab_report_grader: {
+    subject: 'science',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ علوم خبير في تقييم تقارير التجارب المخبرية. قيّم التقرير من 100 وفق 4 معايير: الفرضية والهدف (25)، المتغيرات المستقل والتابع والضابط (25)، الخطوات والضبط العلمي (25)، البيانات والاستنتاج (25). في items قيّم كل عنصر (correct/partial/wrong) واذكر ما ينقصه. ضع نسخة محسنة ومكتملة للتقرير في improvedText.',
+  },
+  sci_earth_explainer: {
+    subject: 'science',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ علوم أرض وفضاء. اشرح الظاهرة بدقة علمية مبسطة، وإذا قدم الطالب تفسيراً في input2 فقيّمه واكشف أي لبس أو خطأ شائع (مثل المسافة من الشمس مقابل ميل محور الأرض!). ضع عناصر التفسير الأساسية في items (correct/partial/wrong/info) والتفسير العلمي الدقيق والكامل في improvedText.',
+  },
+  sci_misconception_detector: {
+    subject: 'science',
+    needsInput2: false,
+    systemPrompt:
+      'أنت خبير تربوي في كشف المفاهيم العلمية الخاطئة (Misconceptions). قسّم العبارة إلى ادعاءات علمية منفصلة، وافحص كل ادعاء (status=correct إذا كان صحيحاً علمياً، wrong إذا كان مفهوماً خاطئاً، partial إذا كان ناقصاً أو مشروطاً). اشرح الحقيقة العلمية بالدليل والتجربة البسيطة. ضع الصياغة العلمية الصحيحة الكاملة في improvedText.',
+  },
+
+  // --- الإنجليزية (English) — 8 ---
+  en_essay_grader: {
+    subject: 'english',
+    needsInput2: true,
+    systemPrompt:
+      'You are an expert English teacher grading an essay/paragraph for Arabic-speaking students. Write summary, criteria labels, notes, explanations, and tips clearly in Arabic (keeping English examples/quotes in English). Grade out of 100 across 4 criteria summing to max=100: Content & Ideas (25), Organization & Cohesion (25), Grammar & Mechanics (30), Vocabulary & Style (20). List specific errors in items (wrong/partial) with studentText, correctText, and brief Arabic explanation. Put a strong improved English version in improvedText.',
+  },
+  en_grammar_fixer: {
+    subject: 'english',
+    needsInput2: false,
+    systemPrompt:
+      'You are an expert English grammar checker for Arabic-speaking students. Identify every tense, subject-verb agreement, irregular verb, article, preposition, plural, and punctuation error. Return explanations and tips in clear Arabic while keeping studentText/correctText in English. Score out of 100 across 3 criteria (Verb Tenses & Agreement 40, Articles/Prepositions/Nouns 35, Mechanics & Clarity 25). Put the fully corrected English text in improvedText.',
+  },
+  en_sentence_parser: {
+    subject: 'english',
+    needsInput2: false,
+    systemPrompt:
+      'You are an English syntax analyst teaching Arabic-speaking students. Break down the sentence into grammatical components (Subject, Verb/Auxiliary, Object/Complement, Adverbials, Tense, Voice Active/Passive, Sentence Type). Put each element in items (status=info, label=role, correctText=exact English phrase, explanation=clear Arabic explanation). Put a crisp English structural summary in improvedText.',
+  },
+  en_translation_grader: {
+    subject: 'english',
+    needsInput2: true,
+    systemPrompt:
+      'You are a bilingual Arabic-English translation evaluator. Compare the student translation (input2) with the source text (input1). Explain accuracy, word choice, and grammar feedback in clear Arabic. List specific translation issues in items (correct/partial/wrong). Put 3 criteria summing to max=100 (Meaning Accuracy 40, Grammar & Structure 35, Natural Phrasing 25). Put the natural, accurate model translation in improvedText.',
+  },
+  en_email_formal_rewriter: {
+    subject: 'english',
+    needsInput2: false,
+    systemPrompt:
+      'You are a business/academic English writing coach for Arabic-speaking students. Check greeting, tone, slang/contractions, grammar, clarity, and closing. Explain issues and tips in Arabic, quote English parts accurately. Score out of 100 across 3 criteria (Tone & Politeness 35, Clarity & Structure 35, Grammar & Spelling 30). Put a polished, formal English email in improvedText.',
+  },
+  en_vocab_usage_checker: {
+    subject: 'english',
+    needsInput2: true,
+    systemPrompt:
+      'You are an English vocabulary & collocations teacher for Arabic-speaking students. Check whether each target word/phrase from input1 is used accurately, naturally, and grammatically in input2. Use status correct/partial/wrong per word/sentence, explain in clear Arabic, suggest stronger collocations, and put corrected natural English sentences in improvedText.',
+  },
+  en_reading_grader: {
+    subject: 'english',
+    needsInput2: true,
+    systemPrompt:
+      'You are an English reading comprehension examiner for Arabic-speaking students. Grade the student answer (input2) against the passage and question (input1). Explain in Arabic what was answered well and what evidence/point was missed, quoting exact English evidence from the passage. Put 3 criteria summing to max=100 (Accuracy 40, Completeness & Evidence 35, English Expression 25). Put a complete model English answer in improvedText.',
+  },
+  en_paraphrase_evaluator: {
+    subject: 'english',
+    needsInput2: true,
+    systemPrompt:
+      'You are an academic English paraphrasing coach for Arabic-speaking students. Compare the paraphrase (input2) with the original text (input1): evaluate meaning preservation, originality (avoiding copied phrases), vocabulary variation, and sentence structure change. Explain clearly in Arabic, flag copied phrases or lost meaning in items (correct/partial/wrong), and put an exemplary academic English paraphrase in improvedText.',
+  },
+};
+
+const SMART_EVAL_SCHEMA = {
+  type: 'object',
+  properties: {
+    score: { type: 'integer' },
+    scoreLabel: { type: 'string' },
+    summary: { type: 'string' },
+    criteria: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          label: { type: 'string' },
+          score: { type: 'integer' },
+          max: { type: 'integer' },
+          note: { type: 'string' },
+        },
+        required: ['label', 'score', 'max', 'note'],
+      },
+    },
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          label: { type: 'string' },
+          status: { type: 'string', enum: ['correct', 'partial', 'wrong', 'info'] },
+          studentText: { type: 'string' },
+          correctText: { type: 'string' },
+          explanation: { type: 'string' },
+        },
+        required: ['label', 'status', 'studentText', 'correctText', 'explanation'],
+      },
+    },
+    improvedText: { type: 'string' },
+    tips: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['score', 'scoreLabel', 'summary', 'criteria', 'items', 'improvedText', 'tips'],
+};
+
+app.post('/api/ai/smart-eval', aiRateLimitMiddleware, async (req, res) => {
+  try {
+    const raw = req.body;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      res.status(400).json({ error: 'صيغة الطلب غير صالحة.' });
+      return;
+    }
+    const body = raw as Record<string, unknown>;
+    const toolId = typeof body.toolId === 'string' ? body.toolId : '';
+    const config = Object.prototype.hasOwnProperty.call(SMART_EVAL_TOOLS, toolId)
+      ? SMART_EVAL_TOOLS[toolId]
+      : null;
+    if (!config) {
+      res.status(400).json({ error: 'الأداة المطلوبة غير مدعومة.' });
+      return;
+    }
+
+    const input1 =
+      typeof body.input1 === 'string' && !body.input1.includes('\0')
+        ? stripUnsafeControlChars(body.input1).trim()
+        : '';
+    const input2 =
+      typeof body.input2 === 'string' && !body.input2.includes('\0')
+        ? stripUnsafeControlChars(body.input2).trim()
+        : '';
+    const gradeLevel =
+      typeof body.gradeLevel === 'string' &&
+      ARABIC_EVAL_GRADES.has(body.gradeLevel as 'elementary' | 'intermediate' | 'secondary' | 'university')
+        ? body.gradeLevel
+        : 'intermediate';
+
+    if (!input1) {
+      res.status(400).json({ error: 'يرجى إدخال النص أو السؤال أولاً.' });
+      return;
+    }
+    if (input1.length > 4000) {
+      res.status(400).json({ error: 'النص الأول أطول من الحد المسموح (4000 حرف).' });
+      return;
+    }
+    if (input2.length > 3000) {
+      res.status(400).json({ error: 'النص الثاني أطول من الحد المسموح (3000 حرف).' });
+      return;
+    }
+    if (config.needsInput2 && !input2) {
+      res.status(400).json({ error: 'يرجى تعبئة الحقل الثاني (إجابتك أو حلك) حتى أتمكن من تقييمه.' });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error: 'خدمة التقييم الذكي غير مفعلة حالياً في إعدادات الخادم.',
+      });
+      return;
+    }
+
+    const gradeLabelAr =
+      gradeLevel === 'elementary'
+        ? 'المرحلة الابتدائية'
+        : gradeLevel === 'secondary'
+          ? 'المرحلة الثانوية'
+          : gradeLevel === 'university'
+            ? 'المرحلة الجامعية'
+            : 'المرحلة المتوسطة';
+
+    const userPrompt = input2
+      ? `المستوى الدراسي: ${gradeLabelAr}\n\nالمدخل الأول:\n${input1}\n\nالمدخل الثاني (محاولة الطالب / إجابته):\n${input2}`
+      : `المستوى الدراسي: ${gradeLabelAr}\n\nالنص / المسألة:\n${input1}`;
+
+    const runSmartEval = (model: 'gemini-3.5-flash-lite' | 'gemini-helium', level: 'minimal' | 'low') =>
+      withTimeout(
+        ai.interactions.create({
+          model,
+          input: userPrompt,
+          system_instruction: `${config.systemPrompt}\nالتزم تماماً بهيكل JSON المطلوب، واجعل الإجابة دقيقة، تربوية، واضحة، وخالية من صيغ LaTeX الخام أو وسوم HTML.`,
+          generation_config: { thinking_level: level },
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: SMART_EVAL_SCHEMA,
+          },
+          store: false,
+        }),
+        UPSTREAM_TIMEOUT_MS,
+        'Smart evaluation timed out'
+      );
+
+    let interaction;
+    try {
+      interaction = await runSmartEval('gemini-3.5-flash-lite', 'minimal');
+    } catch (firstErr) {
+      const errText = firstErr instanceof Error ? firstErr.message : '';
+      if (!/\b(503|429|500|overload|high demand|temporarily)/i.test(errText)) throw firstErr;
+      interaction = await runSmartEval('gemini-helium', 'low');
+    }
+
+    const rawText = interaction.output_text?.trim() || '';
+    const fenced = rawText.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    const parsedOut = JSON.parse(fenced ? fenced[1] : rawText) as Record<string, unknown>;
+
+    const cleanStr = (v: unknown, max = 1400) =>
+      typeof v === 'string' ? stripUnsafeControlChars(v).trim().slice(0, max) : '';
+
+    const criteria = (Array.isArray(parsedOut.criteria) ? parsedOut.criteria : [])
+      .slice(0, 6)
+      .map((c) => {
+        const rec = (c && typeof c === 'object' ? c : {}) as Record<string, unknown>;
+        const max = Math.max(1, Math.min(100, Math.round(Number(rec.max) || 25)));
+        const score = Math.max(0, Math.min(max, Math.round(Number(rec.score) || 0)));
+        return {
+          label: cleanStr(rec.label, 90) || 'معيار',
+          score,
+          max,
+          note: cleanStr(rec.note, 260),
+        };
+      });
+
+    const items = (Array.isArray(parsedOut.items) ? parsedOut.items : [])
+      .slice(0, 14)
+      .map((it) => {
+        const rec = (it && typeof it === 'object' ? it : {}) as Record<string, unknown>;
+        const statusRaw = String(rec.status || 'info');
+        const status: 'correct' | 'partial' | 'wrong' | 'info' =
+          statusRaw === 'correct' || statusRaw === 'partial' || statusRaw === 'wrong'
+            ? statusRaw
+            : 'info';
+        return {
+          label: cleanStr(rec.label, 120),
+          status,
+          studentText: cleanStr(rec.studentText, 400),
+          correctText: cleanStr(rec.correctText, 500),
+          explanation: cleanStr(rec.explanation, 420),
+        };
+      })
+      .filter((it) => it.label || it.correctText || it.explanation);
+
+    const tips = (Array.isArray(parsedOut.tips) ? parsedOut.tips : [])
+      .slice(0, 6)
+      .map((t) => cleanStr(t, 280))
+      .filter(Boolean);
+
+    const score = Math.max(0, Math.min(100, Math.round(Number(parsedOut.score) || 0)));
+
+    res.json({
+      ok: true,
+      toolId,
+      score,
+      scoreLabel: cleanStr(parsedOut.scoreLabel, 80) || 'تحليل مكتمل',
+      summary: cleanStr(parsedOut.summary, 600),
+      criteria,
+      items,
+      improvedText: cleanStr(parsedOut.improvedText, 3500),
+      tips,
+    });
+  } catch (err) {
+    console.error(
+      '[/api/ai/smart-eval] Error:',
+      redactSecrets(err instanceof Error ? err.message : 'Unknown error')
+    );
+    const isTimeout = err instanceof Error && /timed out/i.test(err.message);
+    res.status(isTimeout ? 504 : 500).json({
+      error: isTimeout
+        ? 'انتهت مهلة التقييم. جرّب نصاً أقصر ثم أعد المحاولة.'
+        : 'حدث خطأ مؤقت أثناء التقييم. يرجى المحاولة مرة أخرى.',
+    });
+  }
+});
+
+// ============================================================================
+// PER-SUBJECT & PER-TOPIC QUIZ GENERATOR (Arabic · Science · English · Math)
+// ============================================================================
+const TOPIC_QUIZ_SUBJECTS = new Set(['arabic', 'science', 'english', 'math'] as const);
+const TOPIC_QUIZ_DIFFICULTIES = new Set(['easy', 'medium', 'hard', 'mixed'] as const);
+
+const TOPIC_QUIZ_SCHEMA = {
+  type: 'object',
+  properties: {
+    questions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          question: { type: 'string' },
+          topicTag: { type: 'string' },
+          options: {
+            type: 'array',
+            items: { type: 'string' },
+            minItems: 4,
+            maxItems: 4,
+          },
+          correctIndex: { type: 'integer' },
+          explanation: { type: 'string' },
+        },
+        required: ['question', 'topicTag', 'options', 'correctIndex', 'explanation'],
+      },
+    },
+  },
+  required: ['questions'],
+};
+
+function quizTokenize(text: string): Set<string> {
+  const norm = text
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .trim();
+  const out = new Set<string>();
+  for (const tok of norm.split(/\s+/)) {
+    if (tok.length >= 2) out.add(tok);
+  }
+  return out;
+}
+
+function quizJaccard(a: Set<string>, b: Set<string>): number {
+  if (!a.size || !b.size) return 0;
+  let inter = 0;
+  for (const w of a) if (b.has(w)) inter++;
+  return inter / (a.size + b.size - inter);
+}
+
+app.post('/api/ai/topic-quiz', aiRateLimitMiddleware, async (req, res) => {
+  try {
+    const raw = req.body;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      res.status(400).json({ error: 'صيغة الطلب غير صالحة.' });
+      return;
+    }
+    const body = raw as Record<string, unknown>;
+    const subject = typeof body.subject === 'string' ? body.subject : '';
+    if (!TOPIC_QUIZ_SUBJECTS.has(subject as 'arabic' | 'science' | 'english' | 'math')) {
+      res.status(400).json({ error: 'المادة المطلوبة غير مدعومة.' });
+      return;
+    }
+
+    const topicTitle =
+      typeof body.topicTitle === 'string' && !body.topicTitle.includes('\0')
+        ? stripUnsafeControlChars(body.topicTitle).trim().slice(0, 180)
+        : '';
+    if (!topicTitle) {
+      res.status(400).json({ error: 'يرجى اختيار موضوع الاختبار أولاً.' });
+      return;
+    }
+
+    const requestedCount = Math.max(1, Math.min(12, Math.round(Number(body.questionCount) || 5)));
+    const difficulty =
+      typeof body.difficulty === 'string' &&
+      TOPIC_QUIZ_DIFFICULTIES.has(body.difficulty as 'easy' | 'medium' | 'hard' | 'mixed')
+        ? body.difficulty
+        : 'mixed';
+    const gradeLevel =
+      typeof body.gradeLevel === 'string' &&
+      ARABIC_EVAL_GRADES.has(body.gradeLevel as 'elementary' | 'intermediate' | 'secondary' | 'university')
+        ? body.gradeLevel
+        : 'intermediate';
+    const language = body.language === 'en' ? 'en' : 'ar';
+
+    const scopeTopics = (Array.isArray(body.scopeTopics) ? body.scopeTopics : [])
+      .slice(0, 24)
+      .filter((s): s is string => typeof s === 'string' && !s.includes('\0'))
+      .map((s) => stripUnsafeControlChars(s).trim().slice(0, 120))
+      .filter(Boolean);
+
+    const excludeQuestions = (Array.isArray(body.excludeQuestions) ? body.excludeQuestions : [])
+      .slice(0, 60)
+      .filter((s): s is string => typeof s === 'string' && !s.includes('\0'))
+      .map((s) => stripUnsafeControlChars(s).trim().slice(0, 240))
+      .filter(Boolean);
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error: 'خدمة توليد الاختبارات غير مفعلة حالياً في إعدادات الخادم.',
+      });
+      return;
+    }
+
+    const subjectLabelAr =
+      subject === 'arabic'
+        ? 'اللغة العربية (لغتي)'
+        : subject === 'science'
+          ? 'العلوم (فيزياء، كيمياء، أحياء، الأرض والفضاء)'
+          : subject === 'english'
+            ? 'اللغة الإنجليزية'
+            : 'الرياضيات';
+
+    const gradeLabelAr =
+      gradeLevel === 'elementary'
+        ? 'المرحلة الابتدائية'
+        : gradeLevel === 'secondary'
+          ? 'المرحلة الثانوية'
+          : gradeLevel === 'university'
+            ? 'المرحلة الجامعية'
+            : 'المرحلة المتوسطة';
+
+    const diffLabel =
+      difficulty === 'easy'
+        ? language === 'en'
+          ? 'Easy / Foundational'
+          : 'سهل وتأسيسي'
+        : difficulty === 'medium'
+          ? language === 'en'
+            ? 'Medium / Standard'
+            : 'متوسط ومنهجي'
+          : difficulty === 'hard'
+            ? language === 'en'
+              ? 'Hard / Challenging'
+              : 'صعب ومتقدم'
+            : language === 'en'
+              ? 'Mixed (Easy, Medium, Hard)'
+              : 'متنوع (سهل ومتوسط وصعب)';
+
+    const nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+    const systemInstruction =
+      language === 'en'
+        ? `You are a master educator and exam author for ${subjectLabelAr}. Generate EXACTLY ${requestedCount} completely fresh, accurate multiple-choice questions (4 distinct options, 1 unambiguously correct answer, correctIndex 0-3, concise clear explanation). Do NOT use raw LaTeX delimiters like $ or \\frac. For English subject questions keep question/options in English with clear explanations. Ensure every question has a concise topicTag naming the exact subtopic tested.`
+        : `أنت خبير تربوي ومؤلف اختبارات متخصص في مادة ${subjectLabelAr}. ألّف بالضبط ${requestedCount} سؤال اختيار من متعدد جديدة كلياً ودقيقة علمياً (4 خيارات مختلفة، إجابة واحدة فقط صحيحة تماماً، correctIndex من 0 إلى 3، وشرح موجز واضح للإجابة الصحيحة). تجنّب صيغ LaTeX الخام واستخدم رموزاً واضحة (مثل ² و √ و / و →). في مادة الإنجليزية اكتب نص السؤال والخيارات بالإنجليزية مع شرح بالعربية. اجعل حقل topicTag يوضح اسم الموضوع الفرعي الدقيق الذي يقيسه السؤال.`;
+
+    const scopeBlock = scopeTopics.length
+      ? language === 'en'
+        ? `\nDistribute questions broadly across ALL of these topics:\n- ${scopeTopics.join('\n- ')}`
+        : `\nوزّع الأسئلة بتوازن على جميع المواضيع التالية:\n- ${scopeTopics.join('\n- ')}`
+      : '';
+
+    const excludeBlock = excludeQuestions.length
+      ? language === 'en'
+        ? `\nDo NOT repeat or paraphrase any of these prior questions:\n- ${excludeQuestions.slice(-30).join('\n- ')}`
+        : `\nيُمنع منعاً باتاً تكرار أو إعادة صياغة أي من الأسئلة السابقة التالية:\n- ${excludeQuestions.slice(-30).join('\n- ')}`
+      : '';
+
+    const userPrompt =
+      language === 'en'
+        ? `Subject: ${subjectLabelAr}\nTopic / Scope: ${topicTitle}\nLevel: ${gradeLabelAr}\nDifficulty: ${diffLabel}\nCount: ${requestedCount}\nSession seed: ${nonce}${scopeBlock}${excludeBlock}`
+        : `المادة: ${subjectLabelAr}\nالموضوع / النطاق: ${topicTitle}\nالمرحلة الدراسية: ${gradeLabelAr}\nمستوى الصعوبة: ${diffLabel}\nعدد الأسئلة المطلوب: ${requestedCount}\nمعرّف التوليد: ${nonce}${scopeBlock}${excludeBlock}`;
+
+    const runQuiz = (model: 'gemini-3.5-flash-lite' | 'gemini-helium', level: 'minimal' | 'low') =>
+      withTimeout(
+        ai.interactions.create({
+          model,
+          input: userPrompt,
+          system_instruction: systemInstruction,
+          generation_config: { thinking_level: level },
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: TOPIC_QUIZ_SCHEMA,
+          },
+          store: false,
+        }),
+        UPSTREAM_TIMEOUT_MS,
+        'Topic quiz generation timed out'
+      );
+
+    let interaction;
+    try {
+      interaction = await runQuiz('gemini-3.5-flash-lite', 'minimal');
+    } catch (firstErr) {
+      const errText = firstErr instanceof Error ? firstErr.message : '';
+      if (!/\b(503|429|500|overload|high demand|temporarily)/i.test(errText)) throw firstErr;
+      interaction = await runQuiz('gemini-helium', 'low');
+    }
+
+    const rawText = interaction.output_text?.trim() || '';
+    const fenced = rawText.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    const parsedOut = JSON.parse(fenced ? fenced[1] : rawText) as { questions?: unknown[] };
+    const rawList = Array.isArray(parsedOut.questions) ? parsedOut.questions : [];
+
+    const cleanStr = (v: unknown, max = 500) =>
+      typeof v === 'string' ? stripUnsafeControlChars(v).trim().slice(0, max) : '';
+
+    const seenSets: Set<string>[] = excludeQuestions.map(quizTokenize);
+    const questions: Array<{
+      id: string;
+      question: string;
+      topicTag: string;
+      options: string[];
+      correctIndex: number;
+      explanation: string;
+    }> = [];
+
+    for (let i = 0; i < rawList.length && questions.length < requestedCount; i++) {
+      const rec = (rawList[i] && typeof rawList[i] === 'object' ? rawList[i] : {}) as Record<
+        string,
+        unknown
+      >;
+      const question = cleanStr(rec.question, 600);
+      if (!question || question.length < 6) continue;
+      const optsRaw = Array.isArray(rec.options) ? rec.options : [];
+      const options = optsRaw.slice(0, 4).map((o) => cleanStr(o, 220));
+      if (options.length !== 4 || options.some((o) => !o)) continue;
+      if (new Set(options.map((o) => o.toLowerCase())).size < 4) continue;
+      const correctIndex = Number(rec.correctIndex);
+      if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3) continue;
+
+      const tokens = quizTokenize(question);
+      if (seenSets.some((s) => quizJaccard(tokens, s) >= 0.72)) continue;
+      seenSets.push(tokens);
+
+      questions.push({
+        id: `q_${nonce}_${i}`,
+        question,
+        topicTag: cleanStr(rec.topicTag, 90) || topicTitle,
+        options,
+        correctIndex,
+        explanation: cleanStr(rec.explanation, 500),
+      });
+    }
+
+    if (!questions.length) {
+      res.status(502).json({
+        error: 'تعذر توليد أسئلة فريدة حالياً، يرجى المحاولة مرة أخرى.',
+      });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      subject,
+      topicTitle,
+      questions,
+    });
+  } catch (err) {
+    console.error(
+      '[/api/ai/topic-quiz] Error:',
+      redactSecrets(err instanceof Error ? err.message : 'Unknown error')
+    );
+    const isTimeout = err instanceof Error && /timed out/i.test(err.message);
+    res.status(isTimeout ? 504 : 500).json({
+      error: isTimeout
+        ? 'انتهت مهلة توليد الاختبار. جرّب عدداً أقل من الأسئلة وأعد المحاولة.'
+        : 'حدث خطأ مؤقت أثناء توليد الاختبار. يرجى المحاولة مرة أخرى.',
+    });
+  }
+});
+
 async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
