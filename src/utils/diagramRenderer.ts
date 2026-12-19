@@ -440,7 +440,7 @@ export function renderDiagramToPng(spec: DiagramPayload): string | null {
     ctx.font = '600 10px "IBM Plex Mono", monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
-    ctx.fillText('MathPro Studio · Visual Diagram', 22, H - 15);
+    ctx.fillText('دروس تجهيز · Visual Diagram', 22, H - 15);
 
     const dataUrl = canvas.toDataURL('image/png');
     return /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(dataUrl) ? dataUrl : null;

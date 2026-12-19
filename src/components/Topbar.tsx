@@ -2,6 +2,7 @@ import React from 'react';
 import { Menu, Moon, Search, Sun, User } from 'lucide-react';
 import { LANGUAGE_OPTIONS, type TranslationBundle } from '../i18n/translations';
 import type { LangCode, ModuleId, RoundingMode, UserProfile } from '../types/math';
+import duroosLogo from '../assets/images/duroos_tajheez_logo_1797686972436.jpg';
 
 interface TopbarProps {
   activeModule: ModuleId;
@@ -45,6 +46,11 @@ export const Topbar: React.FC<TopbarProps> = ({
           <Menu className="w-4 h-4 shrink-0" />
           <span>{lang === 'ar' ? 'الأقسام' : 'Menu'}</span>
         </button>
+        <img
+          src={duroosLogo}
+          alt={t.appName}
+          className="h-8 w-8 shrink-0 rounded-lg object-cover border border-sky-500/30 lg:hidden"
+        />
         <h1 className="text-sm sm:text-lg font-bold text-slate-900 dark:text-white truncate whitespace-nowrap">
           {t.modules[activeModule]}
         </h1>

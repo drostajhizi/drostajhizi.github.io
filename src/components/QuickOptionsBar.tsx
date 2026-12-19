@@ -42,7 +42,9 @@ export const QuickOptionsBar: React.FC<QuickOptionsBarProps> = ({
           className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-sky-600 px-3 text-xs font-bold text-white hover:bg-sky-700 transition-colors"
         >
           <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-          <span>{lang === 'ar' ? 'كل الأقسام (37)' : 'All (37)'}</span>
+          <span>
+            {lang === 'ar' ? `كل الأقسام (${allModuleIds.length})` : `All (${allModuleIds.length})`}
+          </span>
         </button>
 
         <select
@@ -74,7 +76,7 @@ export const QuickOptionsBar: React.FC<QuickOptionsBarProps> = ({
       </div>
 
       {/* Row 2: Always-visible horizontal quick-switch module tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         {allModuleIds.map((id) => {
           const isActive = activeModule === id;
           return (

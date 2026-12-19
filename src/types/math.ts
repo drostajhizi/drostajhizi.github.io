@@ -5,6 +5,11 @@ export type RoundingMode = 'auto' | '0' | '1' | '2' | '3' | '4' | '6' | 'exact';
 export type AngleMode = 'DEG' | 'RAD';
 
 export type ModuleId =
+  | 'mod-home'
+  | 'mod-arabic'
+  | 'mod-math'
+  | 'mod-english'
+  | 'mod-science'
   | 'mod-calc'
   | 'mod-equations'
   | 'mod-calculus'
@@ -36,6 +41,8 @@ export type ModuleId =
   | 'mod-pure-visual'
   | 'mod-ai'
   | 'mod-exam'
+  | 'mod-nafis-qudurat'
+  | 'mod-study-hub'
   | 'mod-plans'
   | 'mod-formulas'
   | 'mod-currency'
@@ -198,3 +205,39 @@ export interface StudyPlan {
   descriptionEn: string;
   lessons: StudyLesson[];
 }
+
+export type NafisQuduratTrack = 'nafis_g3' | 'nafis_g6' | 'nafis_g9' | 'nafis_g12' | 'qudurat';
+
+export type NafisQuduratFocus = 'all' | 'math' | 'science' | 'reading' | 'quant' | 'verbal';
+
+export type NafisQuduratLang = 'ar' | 'en';
+
+export interface GeneratedExamQuestion {
+  id: string;
+  track: NafisQuduratTrack;
+  section: string;
+  skillTag: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  prompt: string;
+  passage?: string;
+  comparisonA?: string;
+  comparisonB?: string;
+  options: [string, string, string, string];
+  correctIndex: 0 | 1 | 2 | 3;
+  explanation: string;
+  shortcut: string;
+}
+
+export interface NafisQuduratAttempt {
+  id: string;
+  date: string;
+  track: NafisQuduratTrack;
+  focus: NafisQuduratFocus;
+  examLang: NafisQuduratLang;
+  score: number;
+  total: number;
+  accuracy: number;
+  timeUsedSec: number;
+  durationSec: number;
+}
+

@@ -11,6 +11,11 @@ interface CommandPaletteProps {
 }
 
 const KEYWORDS: Record<ModuleId, string> = {
+  'mod-home': 'home start main portal الرئيسية البداية مسار نافس قدرات',
+  'mod-arabic': 'arabic lughati nahw sarf balagha imla hamza لغتي عربي نحو إعراب بلاغة إملاء همزات عروض',
+  'mod-math': 'math mathematics algebra calculus geometry رياضيات جبر تفاضل تكامل هندسة',
+  'mod-english': 'english grammar tenses step ielts reading writing انجليزي إنجليزية قواعد أزمنة',
+  'mod-science': 'science physics chemistry biology earth space علوم فيزياء كيمياء أحياء أرض فضاء',
   'mod-calc': 'calculator scientific fraction sin cos log sqrt',
   'mod-equations': 'quadratic cubic polynomial system inequalities interval',
   'mod-calculus': 'derivative integral limit taylor series maclaurin',
@@ -42,6 +47,8 @@ const KEYWORDS: Record<ModuleId, string> = {
   'mod-pure-visual': 'cayley group dihedral cardioid wolfram cellular automata game of life sudoku backtracking nim xor farey ford circles magic square birthday monty hall benford',
   'mod-ai': 'ai solver camera ocr photo gemini explain verify',
   'mod-exam': 'exam test quiz levels mcq true false visual graph olympiad score',
+  'mod-nafis-qudurat': 'nafis qudurat gat aptitude نافس قدرات كمي لفظي ثالث ابتدائي سادس متوسط ثانوي امتحان اسئلة',
+  'mod-study-hub': '200 study science physics chemistry biology arabic lughati english grammar social saudi gpa hijri tech logic converters علوم فيزياء كيمياء احياء لغتي عربي نحو بلاغة انجليزي موزون معدل هجري اجتماعيات تقنية',
   'mod-plans': 'study plan roadmap curriculum pomodoro focus timer',
   'mod-formulas': 'formulas laws theorems constants pi euler planck',
   'mod-currency': 'currency converter usd eur sar aed egp',

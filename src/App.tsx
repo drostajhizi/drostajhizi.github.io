@@ -4,6 +4,7 @@ import type {
   HistoryRecord,
   LangCode,
   ModuleId,
+  NafisQuduratTrack,
   RoundingMode,
   UserProfile,
 } from './types/math';
@@ -24,6 +25,10 @@ import { MatricesModule } from './components/MatricesModule';
 import { StatisticsModule } from './components/StatisticsModule';
 import { AiSolverModule } from './components/AiSolverModule';
 import { ExamStudioModule } from './components/ExamStudioModule';
+import { HomePortalModule, type ScienceBranchId } from './components/HomePortalModule';
+import { SubjectWorkspaceModule } from './components/SubjectWorkspaceModule';
+import { NafisQuduratModule } from './components/NafisQuduratModule';
+import { StudyHub200Module } from './components/StudyHub200Module';
 import { StudyPlansModule } from './components/StudyPlansModule';
 import { CurrencyModule } from './components/CurrencyModule';
 import { HealthModule } from './components/HealthModule';
@@ -62,7 +67,9 @@ const STORAGE_KEYS = {
 const VALID_ROUNDINGS = new Set<RoundingMode>(['auto', '0', '1', '2', '3', '4', '6', 'exact']);
 
 export default function App() {
-  const [activeModule, setActiveModule] = useState<ModuleId>('mod-calc');
+  const [activeModule, setActiveModule] = useState<ModuleId>('mod-home');
+  const [examInitialTrack, setExamInitialTrack] = useState<NafisQuduratTrack>('qudurat');
+  const [scienceBranch, setScienceBranch] = useState<ScienceBranchId>('physics');
   const [lang, setLang] = useState<LangCode>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.lang) as LangCode | null;
@@ -219,7 +226,7 @@ export default function App() {
   const t = TRANSLATIONS[lang];
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 blueprint-grid">
+    <div className="min-h-[100dvh] flex bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 blueprint-grid">
       <Sidebar
         activeModule={activeModule}
         onSelectModule={setActiveModule}
@@ -255,7 +262,63 @@ export default function App() {
           lang={lang}
         />
 
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-7xl w-full mx-auto min-w-0">
+        <main className="flex-1 p-3 sm:p-5 lg:p-6 safe-bottom max-w-7xl w-full mx-auto min-w-0">
+          {activeModule === 'mod-home' && (
+            <HomePortalModule
+              lang={lang}
+              onSelectModule={setActiveModule}
+              onOpenExamTrack={(tr) => {
+                setExamInitialTrack(tr);
+                setActiveModule('mod-nafis-qudurat');
+              }}
+              onOpenScienceBranch={(br) => {
+                setScienceBranch(br);
+                setActiveModule('mod-science');
+              }}
+              onOpenPalette={() => setPaletteOpen(true)}
+            />
+          )}
+          {activeModule === 'mod-arabic' && (
+            <SubjectWorkspaceModule
+              subject="arabic"
+              lang={lang}
+              t={t}
+              onSelectModule={setActiveModule}
+              onBackHome={() => setActiveModule('mod-home')}
+              onRecordHistory={recordHistory}
+            />
+          )}
+          {activeModule === 'mod-math' && (
+            <SubjectWorkspaceModule
+              subject="math"
+              lang={lang}
+              t={t}
+              onSelectModule={setActiveModule}
+              onBackHome={() => setActiveModule('mod-home')}
+              onRecordHistory={recordHistory}
+            />
+          )}
+          {activeModule === 'mod-english' && (
+            <SubjectWorkspaceModule
+              subject="english"
+              lang={lang}
+              t={t}
+              onSelectModule={setActiveModule}
+              onBackHome={() => setActiveModule('mod-home')}
+              onRecordHistory={recordHistory}
+            />
+          )}
+          {activeModule === 'mod-science' && (
+            <SubjectWorkspaceModule
+              subject="science"
+              lang={lang}
+              t={t}
+              initialScienceBranch={scienceBranch}
+              onSelectModule={setActiveModule}
+              onBackHome={() => setActiveModule('mod-home')}
+              onRecordHistory={recordHistory}
+            />
+          )}
           {activeModule === 'mod-calc' && (
             <CalculatorModule rounding={rounding} onRecordHistory={recordHistory} />
           )}
@@ -347,7 +410,23 @@ export default function App() {
             <AiSolverModule defaultLang={lang} onRecordHistory={recordHistory} />
           )}
           {activeModule === 'mod-exam' && (
-            <ExamStudioModule lang={lang} isDark={isDark} onRecordHistory={recordHistory} />
+            <ExamStudioModule
+              lang={lang}
+              isDark={isDark}
+              onRecordHistory={recordHistory}
+              onOpenNafisQudurat={() => setActiveModule('mod-nafis-qudurat')}
+            />
+          )}
+          {activeModule === 'mod-nafis-qudurat' && (
+            <NafisQuduratModule
+              lang={lang}
+              initialTrack={examInitialTrack}
+              onBackHome={() => setActiveModule('mod-home')}
+              onRecordHistory={recordHistory}
+            />
+          )}
+          {activeModule === 'mod-study-hub' && (
+            <StudyHub200Module lang={lang} />
           )}
           {activeModule === 'mod-plans' && (
             <StudyPlansModule

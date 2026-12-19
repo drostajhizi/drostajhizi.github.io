@@ -18,7 +18,39 @@
 
   body {
     min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, a, select, input, textarea {
+    touch-action: manipulation;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.safe-inline {
+  padding-inline: max(0.75rem, env(safe-area-inset-left));
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  header.sticky {
+    height: 3rem !important;
+  }
+  main {
+    padding-top: 0.65rem !important;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom)) !important;
   }
 }
 

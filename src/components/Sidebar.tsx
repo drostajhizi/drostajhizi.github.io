@@ -9,18 +9,23 @@ import {
   Box,
   Briefcase,
   Calculator,
+  ClipboardCheck,
   Coins,
   Compass,
   Cpu,
   Dice5,
   Flame,
+  FlaskConical,
   FunctionSquare,
   Globe,
   GraduationCap,
   Grid3x3,
   History,
+  Home,
   Infinity as InfinityIcon,
+  Languages,
   Layers,
+  Library,
   LineChart,
   Network,
   Orbit,
@@ -41,6 +46,7 @@ import {
 } from 'lucide-react';
 import type { TranslationBundle } from '../i18n/translations';
 import type { ModuleId, UserProfile } from '../types/math';
+import duroosLogo from '../assets/images/duroos_tajheez_logo_1797686972436.jpg';
 
 interface SidebarProps {
   activeModule: ModuleId;
@@ -61,6 +67,26 @@ export const MODULE_GROUP_DEFS: Array<{
   key: 'navCore' | 'navGeo' | 'navApplied' | 'navSmart';
   ids: ModuleId[];
 }> = [
+  {
+    key: 'navSmart',
+    ids: [
+      'mod-home',
+      'mod-currency',
+      'mod-health',
+      'mod-nafis-qudurat',
+      'mod-arabic',
+      'mod-math',
+      'mod-english',
+      'mod-science',
+      'mod-study-hub',
+      'mod-ai',
+      'mod-exam',
+      'mod-plans',
+      'mod-formulas',
+      'mod-extras',
+      'mod-history',
+    ],
+  },
   {
     key: 'navCore',
     ids: [
@@ -103,24 +129,16 @@ export const MODULE_GROUP_DEFS: Array<{
       'mod-finance',
       'mod-number-theory',
       'mod-numtheory-pro',
-      'mod-currency',
-      'mod-health',
-    ],
-  },
-  {
-    key: 'navSmart',
-    ids: [
-      'mod-ai',
-      'mod-exam',
-      'mod-plans',
-      'mod-formulas',
-      'mod-extras',
-      'mod-history',
     ],
   },
 ];
 
 const MODULE_ICONS: Record<ModuleId, React.ReactNode> = {
+  'mod-home': <Home className="w-4 h-4" />,
+  'mod-arabic': <BookOpen className="w-4 h-4" />,
+  'mod-math': <Calculator className="w-4 h-4" />,
+  'mod-english': <Languages className="w-4 h-4" />,
+  'mod-science': <FlaskConical className="w-4 h-4" />,
   'mod-calc': <Calculator className="w-4 h-4" />,
   'mod-equations': <Superscript className="w-4 h-4" />,
   'mod-calculus': <Sigma className="w-4 h-4" />,
@@ -154,6 +172,8 @@ const MODULE_ICONS: Record<ModuleId, React.ReactNode> = {
   'mod-health': <Activity className="w-4 h-4" />,
   'mod-ai': <Bot className="w-4 h-4" />,
   'mod-exam': <GraduationCap className="w-4 h-4" />,
+  'mod-nafis-qudurat': <ClipboardCheck className="w-4 h-4" />,
+  'mod-study-hub': <Library className="w-4 h-4" />,
   'mod-plans': <BookOpen className="w-4 h-4" />,
   'mod-formulas': <BookMarked className="w-4 h-4" />,
   'mod-extras': <Sparkles className="w-4 h-4" />,
@@ -209,10 +229,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Brand Header */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 dark:border-slate-800/90 px-5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-600 text-white font-math font-bold text-sm">
-              ∫x
-            </div>
-            <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate">
+            <img
+              src={duroosLogo}
+              alt={t.appName}
+              className="h-9 w-9 shrink-0 rounded-xl object-cover border border-sky-500/30 shadow-xs"
+            />
+            <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate">
               {t.appName}
             </span>
           </div>
