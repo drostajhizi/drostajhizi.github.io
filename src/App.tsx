@@ -54,6 +54,7 @@ import { AstroCoordModule } from './components/AstroCoordModule';
 import { EconOrModule } from './components/EconOrModule';
 import { PureVisualModule } from './components/PureVisualModule';
 import { CommandPalette } from './components/CommandPalette';
+import { VisitorCounterFooter } from './components/VisitorCounterFooter';
 
 const STORAGE_KEYS = {
   lang: 'mathpro_lang_v2',
@@ -455,6 +456,8 @@ export default function App() {
             />
           )}
         </main>
+
+        <VisitorCounterFooter lang={lang} />
       </div>
 
       <CommandPalette
