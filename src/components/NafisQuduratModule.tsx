@@ -41,7 +41,11 @@ import {
   type BankCursorState,
 } from '../data/bankEngineCore';
 import { drawQuduratBatch } from '../data/quduratBank50k';
-import { drawNafisG9Batch } from '../data/nafisG9Bank50k';
+import {
+  drawNafisG9Batch,
+  NAFIS_DOMAIN_LABELS,
+  type NafisDomainFilter,
+} from '../data/nafisG9Bank50k';
 
 interface NafisQuduratModuleProps {
   lang: LangCode;
@@ -245,9 +249,12 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
   );
   const [attempts, setAttempts] = useState<NafisQuduratAttempt[]>(() => loadAttempts());
   const hasInstantBank = track === 'qudurat' || track === 'nafis_g9';
-  const bankKey = `${track}_${focus}`;
+  const [nafisDomain, setNafisDomain] = useState<NafisDomainFilter>('all');
+  const bankKey = track === 'nafis_g9' ? `nafis_g9_${nafisDomain}` : `${track}_${focus}`;
   const [bankState, setBankState] = useState<BankCursorState>(() =>
-    loadBankCursor(`${initialTrack ?? 'qudurat'}_all`)
+    loadBankCursor(
+      (initialTrack ?? 'qudurat') === 'nafis_g9' ? 'nafis_g9_all' : `${initialTrack ?? 'qudurat'}_all`
+    )
   );
   const [bankJump, setBankJump] = useState<string>('');
 
@@ -279,12 +286,13 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
     setSeenPrompts(loadSeenPrompts(track, examLang));
   }, [track, examLang]);
 
-  // Sync instant 50,000-question bank cursor per (track, focus)
+  // Sync instant 50,000-question bank cursor per (track, focus/domain)
   useEffect(() => {
     if (track === 'qudurat' || track === 'nafis_g9') {
-      setBankState(loadBankCursor(`${track}_${focus}`));
+      const k = track === 'nafis_g9' ? `nafis_g9_${nafisDomain}` : `${track}_${focus}`;
+      setBankState(loadBankCursor(k));
     }
-  }, [track, focus]);
+  }, [track, focus, nafisDomain]);
 
   // Ensure focus stays valid when switching between Nafis & Qudurat
   const handleSelectTrack = (nextTrack: NafisQuduratTrack) => {
@@ -530,12 +538,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
             safeCount,
             focus === 'quant' || focus === 'verbal' ? focus : 'all'
           )
-        : drawNafisG9Batch(
-            startCursor,
-            activeSalt,
-            safeCount,
-            focus === 'math' || focus === 'science' || focus === 'reading' ? focus : 'all'
-          );
+        : drawNafisG9Batch(startCursor, activeSalt, safeCount, nafisDomain);
 
     if (!useJump) {
       saveBankCursor(bankKey, batch.nextCursor, bankState.salt);
@@ -1017,6 +1020,35 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                     />
                   </div>
                 </div>
+
+                {track === 'nafis_g9' && (
+                  <div className="space-y-1.5 pt-1 border-t border-emerald-200/60 dark:border-emerald-900/60">
+                    <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                      {uiAr
+                        ? 'اختر المجال الدقيق من بين جميع مواضيع نافس (أو اتركه شاملاً لجميع المجالات الـ 9):'
+                        : 'Filter by exact Nafis domain (or keep All 9 Domains):'}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {NAFIS_DOMAIN_LABELS.map((dom) => {
+                        const active = nafisDomain === dom.id;
+                        return (
+                          <button
+                            key={dom.id}
+                            type="button"
+                            onClick={() => setNafisDomain(dom.id)}
+                            className={`h-8 rounded-lg border px-2.5 text-[11px] sm:text-xs font-semibold transition-colors ${
+                              active
+                                ? 'border-emerald-700 bg-emerald-700 text-white'
+                                : 'border-emerald-300/80 dark:border-emerald-800 bg-white/80 dark:bg-slate-900/70 text-emerald-900 dark:text-emerald-200 hover:border-emerald-500'
+                            }`}
+                          >
+                            {uiAr ? dom.ar : dom.en}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

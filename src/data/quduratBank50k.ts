@@ -388,7 +388,7 @@ const QUDURAT_PASSAGES: ReadonlyArray<{
 const NAMES = ['خالد', 'سارة', 'فهد', 'نورة', 'عبدالله', 'ريم', 'سلطان', 'ليان', 'عمر', 'منى', 'طارق', 'شهد'];
 
 function buildQuduratQuant(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const kind = idx % 12;
+  const kind = idx % 14;
 
   if (kind === 0) {
     // Percentages & discount
@@ -848,25 +848,101 @@ function buildQuduratQuant(idx: number, qId: string, rng: () => number): Generat
       shortcut: 'استخدم قانون المصافحات ن(ن - 1) ÷ 2.',
     };
   }
-  const sides = randInt(rng, 5, 15);
-  const diags = (sides * (sides - 3)) / 2;
-  const { options, correctIndex } = finalizeFourOptions(
-    rng,
-    `${diags} قطراً`,
-    buildNumericDistractors(diags, 'قطراً', [sides, -sides, 2, -2, 3, 5]),
-    'قطراً'
-  );
+  if (kind === 11) {
+    const sides = randInt(rng, 5, 15);
+    const diags = (sides * (sides - 3)) / 2;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${diags} قطراً`,
+      buildNumericDistractors(diags, 'قطراً', [sides, -sides, 2, -2, 3, 5]),
+      'قطراً'
+    );
+    return {
+      id: qId,
+      track: 'qudurat',
+      section: 'كمي',
+      skillTag: 'أقطار المضلع',
+      difficulty: 'hard',
+      prompt: `كم عدد أقطار مضلع عدد أضلاعه ${sides} ضلعاً؟`,
+      options,
+      correctIndex,
+      explanation: `عدد الأقطار = ن(ن - 3) ÷ 2 = (${sides} × ${sides - 3}) ÷ 2 = ${diags} قطراً.`,
+      shortcut: 'عدد الأقطار = ن(ن - 3) ÷ 2.',
+    };
+  }
+
+  if (kind === 12) {
+    // Coordinate geometry (slope / midpoint / reflection)
+    const x1 = randInt(rng, -5, 5);
+    const y1 = randInt(rng, -5, 5);
+    if (rng() > 0.5) {
+      const dx = pickOne(rng, [1, 2, 3, 4]);
+      const slope = randInt(rng, -4, 5) || 2;
+      const x2 = x1 + dx;
+      const y2 = y1 + slope * dx;
+      const { options, correctIndex } = finalizeFourOptions(
+        rng,
+        String(slope),
+        buildNumericDistractors(slope, '', [1, -1, 2, -2, 3, -3])
+      );
+      return {
+        id: qId,
+        track: 'qudurat',
+        section: 'كمي',
+        skillTag: 'الهندسة الإحداثية والميل',
+        difficulty: 'medium',
+        prompt: `ما ميل المستقيم المار بالنقطتين (${x1}، ${y1}) و (${x2}، ${y2}) في المستوى الإحداثي؟`,
+        options,
+        correctIndex,
+        explanation: `الميل = (${y2} - (${y1})) ÷ (${x2} - (${x1})) = ${slope}.`,
+        shortcut: 'فرق الصادات ÷ فرق السينات.',
+      };
+    }
+    const x2 = x1 + randInt(rng, 1, 5) * 2;
+    const y2 = y1 + randInt(rng, 1, 5) * 2;
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const { options, correctIndex } = finalizeFourOptions(rng, `(${mx}، ${my})`, [
+      `(${mx + 1}، ${my})`,
+      `(${mx}، ${my + 1})`,
+      `(${my}، ${mx})`,
+      `(${x1 + x2}، ${y1 + y2})`,
+    ]);
+    return {
+      id: qId,
+      track: 'qudurat',
+      section: 'كمي',
+      skillTag: 'نقطة المنتصف والإحداثيات',
+      difficulty: 'easy',
+      prompt: `ما إحداثيات منتصف القطعة الواصلة بين النقطتين (${x1}، ${y1}) و (${x2}، ${y2})؟`,
+      options,
+      correctIndex,
+      explanation: `المنتصف = ((${x1}+${x2})/2 ، (${y1}+${y2})/2) = (${mx}، ${my}).`,
+      shortcut: 'اجمع الإحداثيين واقسم على 2.',
+    };
+  }
+
+  // kind === 13: Probability & Events
+  const red = randInt(rng, 2, 8);
+  const green = randInt(rng, 2, 8);
+  const total = red + green;
+  const { options, correctIndex } = finalizeFourOptions(rng, `${red}/${total}`, [
+    `${green}/${total}`,
+    `${red}/${green}`,
+    `1/${total}`,
+    `${Math.max(1, red - 1)}/${total}`,
+  ]);
   return {
     id: qId,
     track: 'qudurat',
     section: 'كمي',
-    skillTag: 'أقطار المضلع',
-    difficulty: 'hard',
-    prompt: `كم عدد أقطار مضلع عدد أضلاعه ${sides} ضلعاً؟`,
+    skillTag: 'الإحصاء والاحتمالات',
+    difficulty: 'easy',
+    prompt: `يحتوي صندوق على ${red} كرات حمراء و${green} كرات خضراء. ما احتمال سحب كرة حمراء عشوائياً؟`,
     options,
     correctIndex,
-    explanation: `عدد الأقطار = ن(ن - 3) ÷ 2 = (${sides} × ${sides - 3}) ÷ 2 = ${diags} قطراً.`,
-    shortcut: 'عدد الأقطار = ن(ن - 3) ÷ 2.',
+    explanation: `الاحتمال = عدد الكرات الحمراء ÷ العدد الكلي = ${red}/${total}.`,
+    shortcut: 'عدد النواتج المطلوبة ÷ مجموع النواتج.',
   };
 }
 
