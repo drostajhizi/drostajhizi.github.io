@@ -138,6 +138,66 @@ const ANALOGY_GROUPS: Array<{ relation: string; pairs: ReadonlyArray<[string, st
       ['كاتب', 'قلم'],
     ],
   },
+  {
+    relation: 'علاقة تغطية وحماية',
+    pairs: [
+      ['صوف', 'خروف'],
+      ['ريش', 'طائر'],
+      ['قشور', 'سمك'],
+      ['وبر', 'جمل'],
+      ['فرو', 'دب'],
+      ['درع', 'سلحفاة'],
+      ['قشرة', 'ثمرة'],
+      ['خوذة', 'رأس'],
+      ['غلاف', 'كتاب'],
+      ['جفن', 'عين'],
+    ],
+  },
+  {
+    relation: 'علاقة تحوّل وتغيّر',
+    pairs: [
+      ['ماء', 'جليد'],
+      ['دقيق', 'خبز'],
+      ['حليب', 'جبن'],
+      ['عنب', 'زبيب'],
+      ['بذرة', 'شجرة'],
+      ['يرقة', 'فراشة'],
+      ['خيط', 'ثوب'],
+      ['رمل', 'زجاج'],
+      ['نفط', 'وقود'],
+      ['تراب', 'فخار'],
+    ],
+  },
+  {
+    relation: 'علاقة فئة وفرد',
+    pairs: [
+      ['فاكهة', 'تفاح'],
+      ['معدن', 'ذهب'],
+      ['كوكب', 'المريخ'],
+      ['شهر', 'رمضان'],
+      ['طائر', 'صقر'],
+      ['حشرة', 'نملة'],
+      ['لغة', 'العربية'],
+      ['زهرة', 'ياسمين'],
+      ['عضو', 'قلب'],
+      ['قارة', 'آسيا'],
+    ],
+  },
+  {
+    relation: 'علاقة صوت وكائنه',
+    pairs: [
+      ['زئير', 'أسد'],
+      ['صهيل', 'حصان'],
+      ['نباح', 'كلب'],
+      ['مواء', 'قطة'],
+      ['خرير', 'ماء'],
+      ['حفيف', 'أشجار'],
+      ['هزيم', 'رعد'],
+      ['هديل', 'حمامة'],
+      ['فحيح', 'أفعى'],
+      ['صفير', 'رياح'],
+    ],
+  },
 ];
 
 // Sentence Completion Bank (Authentic Qudurat Style)
@@ -219,6 +279,90 @@ const SENTENCE_COMPLETIONS: ReadonlyArray<{
     distractors: ['أزمة - هروب', 'سقوط - تعلم', 'فقر - تقدم'],
     why: 'النهضة الحقيقية تقاس بإبداع العقول بجانب الموارد.',
   },
+  {
+    text: 'إنَّ ……… العلمي يبدأ بـ ……… الدقيق ثم التجربة والبرهان.',
+    answer: 'البحث - التساؤل',
+    distractors: ['الجدل - الصمت', 'الخطأ - النجاح', 'الكسل - الإتقان'],
+    why: 'البحث العلمي ينطلق من التساؤل والملاحظة الدقيقة ثم التجربة.',
+  },
+  {
+    text: 'كلما كان الإنسان أكثر ……… لوقته كان أقرب إلى ……… أهدافه.',
+    answer: 'احتراماً - تحقيق',
+    distractors: ['إهمالاً - نيل', 'هدرًا - بلوغ', 'نسياناً - إدراك'],
+    why: 'احترام الوقت وتنظيمه هو الطريق الأسرع لتحقيق الأهداف.',
+  },
+  {
+    text: 'إنَّ ……… مع الآخرين برفق يُكسب المرء ……… القلوب دون تكلّف.',
+    answer: 'التعامل - مودة',
+    distractors: ['الخصام - محبة', 'الغضب - احترام', 'الجفاء - تقدير'],
+    why: 'الرفق في التعامل يجلب مودة الناس ومحبتهم.',
+  },
+  {
+    text: 'التفكير ……… يمكّن الطالب من ……… الحلول المبتكرة للمشكلات المعقدة.',
+    answer: 'النقدي - ابتكار',
+    distractors: ['السطحي - حفظ', 'العشوائي - إخفاء', 'الجامد - اكتشاف'],
+    why: 'التفكير النقدي يولّد حلولاً مبتكرة ويعالج المشكلات بعمق.',
+  },
+  {
+    text: 'ليست العبرة بـ ……… القول، بل بـ ……… الفعل وثباته عند الشدائد.',
+    answer: 'بلاغة - صدق',
+    distractors: ['ضعف - زيف', 'قصر - غياب', 'صوت - بطلان'],
+    why: 'القيمة الحقيقية تكمن في صدق الفعل لا الاكتفاء بجمال القول.',
+  },
+  {
+    text: 'إذا ……… العزيمة ووضحت ………، هانت الصعاب مهما عظمت.',
+    answer: 'صدقت - الرؤية',
+    distractors: ['ضَعفت - الهزيمة', 'تراجعت - الغاية', 'فترت - الطريق'],
+    why: 'صدق العزيمة ووضوح الرؤية هما وقود تجاوز العقبات.',
+  },
+  {
+    text: 'البيئة ……… مسؤولية مشتركة تتطلب ……… الجميع للحفاظ عليها.',
+    answer: 'النظيفة - تكاتف',
+    distractors: ['الملوثة - إهمال', 'الجافة - فرقة', 'النائية - تنافس'],
+    why: 'صون البيئة النظيفة يتطلب تكاتف أفراد المجتمع كافة.',
+  },
+  {
+    text: 'إنَّ ……… المتزن بين العمل والراحة يحفظ ……… ويمنع الإرهاق.',
+    answer: 'التوازن - الإنتاجية',
+    distractors: ['الصراع - الضعف', 'الجمع - الكسل', 'التفريق - التشتت'],
+    why: 'الموازنة بين العمل والراحة تحافظ على استمرارية الإنتاجية.',
+  },
+  {
+    text: 'من يتعلّم من ……… الأمس يتفادى ……… الغد بثقة أكبر.',
+    answer: 'أخطاء - عثرات',
+    distractors: ['أحلام - نجاحات', 'انتصارات - فوائد', 'مزايا - إيجابيات'],
+    why: 'الاستفادة من أخطاء الماضي تجنّب الإنسان عثرات المستقبل.',
+  },
+  {
+    text: 'القائد ……… يُلهم فريقه ويزرع فيهم روح ……… والمسؤولية.',
+    answer: 'المتمكن - المبادرة',
+    distractors: ['المتردد - اليأس', 'المستبد - الكسل', 'المنعزل - الفرقة'],
+    why: 'القيادة الفاعلة تغرس المبادرة وتحمّل المسؤولية.',
+  },
+  {
+    text: 'التكنولوجيا الحديثة ……… نافعة متى أُحسن ……… واستخدامها بإيجابية.',
+    answer: 'وسيلة - توظيفها',
+    distractors: ['عقبة - إهمالها', 'غاية - تعطيلها', 'خسارة - تدميرها'],
+    why: 'قيمة التقنية تتحدد بحسن توظيفها لخدمة الإنسان.',
+  },
+  {
+    text: 'الاستثمار في ……… يُعدّ من أعظم ……… التي تعود بالنفع على الوطن.',
+    answer: 'التعليم - الركائز',
+    distractors: ['الوهم - الفرص', 'التكاسل - الثمار', 'الجدل - الأصول'],
+    why: 'التعليم ركيزة أساسية لتقدم الأوطان وازدهارها.',
+  },
+  {
+    text: 'إنَّ ……… الجيد لآراء الآخرين يُسهم في ……… الفجوة الفكرية بينهم.',
+    answer: 'الإنصات - تقليص',
+    distractors: ['المقاطعة - إزالة', 'التجاهل - سد', 'النفور - إنهاء'],
+    why: 'الإنصات الواعي يقلّص الخلافات ويقرّب الأفكار.',
+  },
+  {
+    text: 'الصبر مفتاح ……… والتأني طريق ……… من الندم.',
+    answer: 'الفرج - السلامة',
+    distractors: ['القلق - الوقوع', 'التعجل - الهلاك', 'الكسل - الضياع'],
+    why: 'الصبر يقود إلى الفرج والتأني يحمي من الندم.',
+  },
 ];
 
 // Contextual Error Bank (Real Qudurat Style)
@@ -299,6 +443,83 @@ const CONTEXT_ERRORS: ReadonlyArray<{
     distractors: ['أمان', 'الركاب', 'الحوادث'],
     why: 'الذي يزيد الأمان هو التأني والالتزام بالأنظمة لا التسرع.',
   },
+  {
+    sentence: 'الإنسان المتواضع يحتقر آراء الآخرين ويستمع إليهم باحترام وتقدير.',
+    wrongWord: 'يحتقر',
+    correction: 'يُقدّر / يحترم',
+    distractors: ['المتواضع', 'يستمع', 'وتقدير'],
+    why: 'التواضع واحترام الآخرين يتناقضان مع احتقار آرائهم.',
+  },
+  {
+    sentence: 'كلما ارتفعت نسبة التلوث في الهواء زادت نقاوة الجو وجودة التنفس.',
+    wrongWord: 'زادت',
+    correction: 'انخفضت / تراجعت',
+    distractors: ['التلوث', 'نقاوة', 'التنفس'],
+    why: 'زيادة التلوث تنقص من نقاوة الهواء لا تزيدها.',
+  },
+  {
+    sentence: 'النجاح المستدام يتحقق بالاعتماد على الحظ وحده دون بذل الجهد أو التخطيط.',
+    wrongWord: 'الحظ',
+    correction: 'العمل / المثابرة',
+    distractors: ['المستدام', 'الجهد', 'التخطيط'],
+    why: 'النجاح الحقيقي يقوم على العمل والتخطيط لا على الحظ وحده.',
+  },
+  {
+    sentence: 'الصدق في الحديث يبني الثقة بين الناس ويهدم أواصر المحبة والتعاون.',
+    wrongWord: 'يهدم',
+    correction: 'يقوّي / يُرسّخ',
+    distractors: ['الصدق', 'الثقة', 'المحبة'],
+    why: 'الصدق يرسّخ المحبة والتعاون ولا يهدمهما.',
+  },
+  {
+    sentence: 'من الحكمة تأجيل الأعمال المهمة إلى آخر لحظة لتنجزها بهدوء وإتقان.',
+    wrongWord: 'تأجيل',
+    correction: 'إنجاز / تقديم',
+    distractors: ['الحكمة', 'المهمة', 'بهدوء'],
+    why: 'التأجيل يسبب الضغط والتسرع؛ والصواب إنجاز المهام مبكراً.',
+  },
+  {
+    sentence: 'الطاقة المتجددة مثل الشمس والرياح تسهم في زيادة الانبعاثات الكربونية الضارة.',
+    wrongWord: 'زيادة',
+    correction: 'خفض / تقليل',
+    distractors: ['المتجددة', 'الرياح', 'الضارة'],
+    why: 'الطاقة النظيفة تخفض الانبعاثات الكربونية لا تزيدها.',
+  },
+  {
+    sentence: 'الطالب المنظم يخلط بين أوقات الدراسة والراحة مما يرفع تحصيله الدراسي.',
+    wrongWord: 'يخلط',
+    correction: 'يفصل / يوازن',
+    distractors: ['المنظم', 'الدراسة', 'تحصيله'],
+    why: 'التنظيم يقتضي الموازنة والفصل بين الوقتين لا الخلط بينهما.',
+  },
+  {
+    sentence: 'القانون العادل يساوي بين جميع الأفراد ويحابي أصحاب النفوذ والمصالح.',
+    wrongWord: 'يحابي',
+    correction: 'لا يحابي / يحاسب',
+    distractors: ['العادل', 'يساوي', 'الأفراد'],
+    why: 'العدل والمساواة يناقضان المحاباة.',
+  },
+  {
+    sentence: 'النوم المبكر والمتواصل يسبب الإرهاق الشديد ويضعف التركيز الصباحي.',
+    wrongWord: 'يسبب',
+    correction: 'يُزيل / يمنع',
+    distractors: ['المبكر', 'الإرهاق', 'التركيز'],
+    why: 'النوم المبكر الكافي يزيل الإرهاق ويعزز التركيز.',
+  },
+  {
+    sentence: 'الإسراف في استهلاك المياه يعزز الأمن المائي ويضمن وفرتها للأجيال القادمة.',
+    wrongWord: 'الإسراف',
+    correction: 'الترشيد',
+    distractors: ['الأمن', 'وفرتها', 'القادمة'],
+    why: 'الترشيد هو الذي يحفظ المياه للأجيال لا الإسراف.',
+  },
+  {
+    sentence: 'التعصب للرأي الشخصي يفتح آفاق الحوار المثمر ويقبل وجهات النظر المختلفة.',
+    wrongWord: 'التعصب',
+    correction: 'الانفتاح / التسامح',
+    distractors: ['الحوار', 'المثمر', 'المختلفة'],
+    why: 'الحوار المثمر يقوم على الانفتاح لا التعصب.',
+  },
 ];
 
 // Odd-One-Out Semantic Categories (16 groups × 8 words each)
@@ -315,6 +536,12 @@ const ODD_CATEGORIES: ReadonlyArray<{ name: string; words: readonly string[] }> 
   { name: 'عملات عالمية', words: ['ريال', 'درهم', 'دينار', 'دولار', 'يورو', 'ين', 'جنيه', 'فرنك'] },
   { name: 'مشتقات صرفية', words: ['اسم فاعل', 'اسم مفعول', 'صيغة مبالغة', 'اسم آلة', 'اسم تفضيل', 'اسم زمان', 'اسم مكان', 'صفة مشبهة'] },
   { name: 'قارات العالم', words: ['آسيا', 'أفريقيا', 'أوروبا', 'أمريكا الشمالية', 'أمريكا الجنوبية', 'أستراليا', 'القارة القطبية', 'أوقيانوسيا'] },
+  { name: 'أنهار عربية وعالمية', words: ['النيل', 'دجلة', 'الفرات', 'الأمازون', 'الدانوب', 'الأردن', 'السند', 'اليانغتسي'] },
+  { name: 'عواصم عربية', words: ['الرياض', 'القاهرة', 'عمّان', 'أبوظبي', 'الدوحة', 'الكويت', 'الرباط', 'مسقط'] },
+  { name: 'وحدات قياس فيزيائية', words: ['نيوتن', 'جول', 'واط', 'أوم', 'أمبير', 'فولت', 'باسكال', 'هرتز'] },
+  { name: 'حواس وأعضاء حس', words: ['العين', 'الأذن', 'الأنف', 'اللسان', 'الجلد', 'الشبكية', 'القوقعة', 'الطبلة'] },
+  { name: 'أدوات المطبخ', words: ['ملعقة', 'شوكة', 'سكين', 'قدر', 'مقلاة', 'إبريق', 'صحن', 'مصفاة'] },
+  { name: 'وسائل نقل', words: ['قطار', 'طائرة', 'سفينة', 'سيارة', 'حافلة', 'دراجة', 'مروحية', 'غواصة'] },
 ];
 
 // Reading Comprehension Passages for Qudurat Verbal
@@ -383,19 +610,109 @@ const QUDURAT_PASSAGES: ReadonlyArray<{
       },
     ],
   },
+  {
+    title: 'قيمة القراءة في عصر السرعة',
+    text: 'رغم ازدحام الحياة بالمنصات الرقمية والمحتوى القصير، تبقى القراءة المتأنية للكتب هي الأداة الأقوى لبناء التفكير العميق وتوسيع المفردات اللغوية. وقد أثبتت دراسات تربوية أنَّ القراءة اليومية لمدة 20 دقيقة تُحسّن التركيز وتثري قدرة الإنسان على الربط والتحليل.',
+    questions: [
+      {
+        q: 'ما الفائدة التي تحققها 20 دقيقة من القراءة اليومية حسب النص؟',
+        a: 'تحسين التركيز وتنمية القدرة على الربط والتحليل',
+        d: ['إضعاف المفردات اللغوية', 'زيادة التشتت الذهني', 'الاستغناء عن التعليم المدرسي'],
+        why: 'ورد ذلك نصاً في الجملة الأخيرة من الفقرة.',
+      },
+      {
+        q: 'كيف يقابل الكاتب بين المحتوى القصير والقراءة المتأنية؟',
+        a: 'يؤكد أنَّ القراءة المتأنية أقوى في بناء التفكير العميق',
+        d: ['يفضّل المحتوى القصير دائماً', 'ينفي وجود المنصات الرقمية', 'يرى تساويهما تماماً'],
+        why: 'استدرك الكاتب بعبارة (رغم ازدحام الحياة... تبقى القراءة المتأنية أقوى).',
+      },
+    ],
+  },
+  {
+    title: 'الاقتصاد المعرفي والابتكار',
+    text: 'لم تعد الثروة الحقيقية للأمم محصورةً في الموارد الطبيعية التقليدية، بل تحوّلت في القرن الحادي والعشرين إلى ما يُعرف باقتصاد المعرفة؛ حيث يشكّل الابتكار والبحث العلمي والمهارات البشرية المتقدمة المحرّك الأبرز للنمو الاقتصادي والاستدامة.',
+    questions: [
+      {
+        q: 'ما الركيزة الأبرز في اقتصاد المعرفة وفق النص؟',
+        a: 'الابتكار والبحث العلمي والمهارات البشرية المتقدمة',
+        d: ['الموارد التقليدية وحدها', 'تصدير المواد الخام فقط', 'الاعتماد على العمالة غير الماهرة'],
+        why: 'هذا ما نصّت عليه الفقرة بوصفه المحرك الأبرز للنمو.',
+      },
+      {
+        q: 'ما معنى كلمة «الاستدامة» في سياق النص؟',
+        a: 'الاستمرارية والبقاء على المدى الطويل',
+        d: ['التوقف المفاجئ', 'التراجع الاقتصادي', 'الاستهلاك السريع'],
+        why: 'الاستدامة تعني استمرار النمو دون استنزاف الموارد.',
+      },
+    ],
+  },
+  {
+    title: 'أثر الغابات في المناخ العالمي',
+    text: 'تُعدّ الغابات رئة كوكب الأرض؛ إذ تمتص الأشجار كميات هائلة من ثاني أكسيد الكربون أثناء عملية البناء الضوئي وتطلق الأكسجين النقي. كما تعمل جذورها على تثبيت التربة ومنع الانجراف والتصحر، مما يجعل حمايتها ضرورة بيئية عاجلة.',
+    questions: [
+      {
+        q: 'لماذا شُبّهت الغابات بـ «رئة كوكب الأرض»؟',
+        a: 'لأنها تمتص ثاني أكسيد الكربون وتطلق الأكسجين النقي',
+        d: ['لأنها تسبب الجفاف والتصحر', 'لأنها ترفع درجة الحرارة', 'لأنها تخلو من الكائنات الحية'],
+        why: 'عملية البناء الضوئي تنقي الهواء وتبادل الغازات كما تفعل الرئة.',
+      },
+      {
+        q: 'ما دور جذور الأشجار المذكور في النص؟',
+        a: 'تثبيت التربة ومنع الانجراف والتصحر',
+        d: ['إطلاق غاز الميثان', 'إعاقة نمو النباتات', 'رفع ملوحة البحار'],
+        why: 'ذُكر ذلك صراحة في الجملة الثانية.',
+      },
+    ],
+  },
+  {
+    title: 'التجارة الإلكترونية وسلوك المستهلك',
+    text: 'أسهمت التجارة الإلكترونية في تسهيل الوصول إلى السلع ومقارنة الأسعار خلال ثوانٍ، لكنها فرضت على المستهلك مسؤولية التحقق من موثوقية المتاجر وقراءة سياسات الاسترجاع والخصوصية قبل إتمام أي عملية شراء.',
+    questions: [
+      {
+        q: 'ما المسؤولية التي فرضتها التجارة الإلكترونية على المستهلك؟',
+        a: 'التحقق من موثوقية المتجر وسياسات الاسترجاع والخصوصية',
+        d: ['دفع مبالغ إضافية دون مقارنة', 'تجاهل شروط الشراء', 'الشراء من أي رابط مجهول'],
+        why: 'هذا هو التحذير الرئيس الذي أورده النص.',
+      },
+    ],
+  },
 ];
 
-const NAMES = ['خالد', 'سارة', 'فهد', 'نورة', 'عبدالله', 'ريم', 'سلطان', 'ليان', 'عمر', 'منى', 'طارق', 'شهد'];
+// Synonyms & Antonyms Bank (6th Verbal Archetype)
+const VOCAB_PAIRS: ReadonlyArray<{ word: string; meaning: string; antonym: string; distractM: [string, string, string]; distractA: [string, string, string] }> = [
+  { word: 'أثيل', meaning: 'أصيل وراسخ المجد', antonym: 'زائل أو وضيع', distractM: ['ضعيف', 'مؤقت', 'قريب'], distractA: ['عريق', 'ثابت', 'كريم'] },
+  { word: 'إيثار', meaning: 'تفضيل الغير على النفس', antonym: 'أثرة (أنانية)', distractM: ['بخل', 'تردد', 'انزواء'], distractA: ['تضحية', 'كرم', 'سخاء'] },
+  { word: 'حَصِيف', meaning: 'سديد الرأي وحكيم', antonym: 'أخرق أو متسرع', distractM: ['غافل', 'كسلان', 'جريء فقط'], distractA: ['عاقل', 'رزين', 'حليم'] },
+  { word: 'وِئام', meaning: 'توافق ومحبة وصفاء', antonym: 'شِقاق ونزاع', distractM: ['جدال', 'قطيعة', 'عناد'], distractA: ['وفاق', 'صفاء', 'ألفة'] },
+  { word: 'تَثَبُّت', meaning: 'تأكّد وتحقّق دقيق', antonym: 'تسرّع وتخمين', distractM: ['تغافل', 'تردّد', 'نسيان'], distractA: ['تيقّن', 'تحرٍّ', 'تدقيق'] },
+  { word: 'سَمَاحَة', meaning: 'لِين وسهولة وعفو', antonym: 'تشدّد وقسوة', distractM: ['صلابة', 'عناد', 'غضب'], distractA: ['رفق', 'عطاء', 'صفح'] },
+  { word: 'إخفاق', meaning: 'فشل وعدم بلوغ الهدف', antonym: 'نجاح وفلاح', distractM: ['انتصار', 'إتقان', 'تميّز'], distractA: ['خسارة', 'عجز', 'تعثر'] },
+  { word: 'رَوِيَّة', meaning: 'تأنٍّ وتفكير قبل الفعل', antonym: 'عَجَلة وطَيْش', distractM: ['غفلة', 'خوف', 'تخاذل'], distractA: ['حِكمة', 'هدوء', 'اتزان'] },
+  { word: 'وَجِيز', meaning: 'مختصر ومقتضب', antonym: 'مُسهَب ومُطوَّل', distractM: ['معقّد', 'مبهم', 'طويل جداً'], distractA: ['مختصر', 'قليل', 'محدود'] },
+  { word: 'بَاسِل', meaning: 'شجاع مقدام', antonym: 'جبان هيّاب', distractM: ['حذر', 'صامت', 'مسالم'], distractA: ['شجاع', 'مقدام', 'جسور'] },
+  { word: 'جَزَالة', meaning: 'قوة وفصاحة ومتانة في اللفظ', antonym: 'رَكاكة وضعف', distractM: ['غموض', 'إسهاب', 'إهمال'], distractA: ['بلاغة', 'متانة', 'فصاحة'] },
+  { word: 'مُستَدام', meaning: 'دائم ومتواصل النفع', antonym: 'منقطع أو مؤقت', distractM: ['سريع الزوال', 'نادر', 'مكلف'], distractA: ['مستمر', 'راسخ', 'باقٍ'] },
+  { word: 'إفراط', meaning: 'مجاوزة الحد بالزيادة', antonym: 'اعتدال وتوسّط', distractM: ['تقصير', 'إمساك', 'هدوء'], distractA: ['مبالغة', 'غلوّ', 'تطرّف'] },
+  { word: 'مَنيع', meaning: 'حصين يصعب اختراقه', antonym: 'هشّ وضعيف', distractM: ['مفتوح', 'قريب', 'مكشوف'], distractA: ['حصين', 'صلب', 'متين'] },
+];
+
+const NAMES = [
+  'خالد', 'سارة', 'فهد', 'نورة', 'عبدالله', 'ريم', 'سلطان', 'ليان',
+  'عمر', 'منى', 'طارق', 'شهد', 'يوسف', 'لمى', 'سعد', 'دانا',
+  'ماجد', 'هند', 'فيصل', 'جود', 'راشد', 'أمل', 'زياد', 'مها',
+];
+const SHOP_ITEMS = ['سلعة', 'حقيبة', 'جهاز لوحي', 'ساعة ذكية', 'طاولة مكتب', 'مجموعة كتب', 'دراجة هوائية', 'آلة حاسبة علمية'];
 
 function buildQuduratQuant(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const kind = idx % 14;
+  const kind = idx % 20;
 
   if (kind === 0) {
     // Percentages & discount
-    const basePrices = [120, 150, 200, 240, 250, 300, 360, 400, 480, 500, 600, 800, 900, 1000, 1200];
+    const basePrices = [120, 150, 200, 240, 250, 300, 360, 400, 480, 500, 600, 750, 800, 900, 1000, 1200, 1500, 2000];
     const price = pickOne(rng, basePrices);
-    const pct = pickOne(rng, [10, 15, 20, 25, 30, 35, 40]);
+    const pct = pickOne(rng, [5, 10, 15, 20, 25, 30, 35, 40, 45]);
     const isDiscount = rng() > 0.4;
+    const item = pickOne(rng, SHOP_ITEMS);
     const delta = (price * pct) / 100;
     const ans = isDiscount ? price - delta : price + delta;
     const { options, correctIndex } = finalizeFourOptions(
@@ -411,8 +728,8 @@ function buildQuduratQuant(idx: number, qId: string, rng: () => number): Generat
       skillTag: isDiscount ? 'الخصم والنسبة المئوية' : 'الزيادة والنسبة المئوية',
       difficulty: pct % 10 === 0 ? 'easy' : 'medium',
       prompt: isDiscount
-        ? `سلعة سعرها ${price} ريالاً خُفض سعرها بنسبة ${pct}%. ما سعرها الجديد؟`
-        : `سلعة سعرها ${price} ريالاً ارتفع سعرها بنسبة ${pct}%. ما سعرها بعد الزيادة؟`,
+        ? `${item} سعرها ${price} ريالاً خُفض سعرها بنسبة ${pct}%. ما سعرها الجديد؟`
+        : `${item} سعرها ${price} ريالاً ارتفع سعرها بنسبة ${pct}%. ما سعرها بعد الزيادة؟`,
       options,
       correctIndex,
       explanation: `مقدار ${isDiscount ? 'الخصم' : 'الزيادة'} = ${price} × ${pct}% = ${delta} ريالاً. إذن السعر الجديد = ${price} ${isDiscount ? '-' : '+'} ${delta} = ${ans} ريالاً.`,
@@ -922,32 +1239,313 @@ function buildQuduratQuant(idx: number, qId: string, rng: () => number): Generat
     };
   }
 
-  // kind === 13: Probability & Events
-  const red = randInt(rng, 2, 8);
-  const green = randInt(rng, 2, 8);
-  const total = red + green;
-  const { options, correctIndex } = finalizeFourOptions(rng, `${red}/${total}`, [
-    `${green}/${total}`,
-    `${red}/${green}`,
-    `1/${total}`,
-    `${Math.max(1, red - 1)}/${total}`,
-  ]);
+  if (kind === 13) {
+    // Probability & Events
+    const red = randInt(rng, 2, 12);
+    const green = randInt(rng, 2, 12);
+    const total = red + green;
+    const { options, correctIndex } = finalizeFourOptions(rng, `${red}/${total}`, [
+      `${green}/${total}`,
+      `${red}/${green}`,
+      `1/${total}`,
+      `${Math.max(1, red - 1)}/${total}`,
+    ]);
+    return {
+      id: qId,
+      track: 'qudurat',
+      section: 'كمي',
+      skillTag: 'الإحصاء والاحتمالات',
+      difficulty: 'easy',
+      prompt: `يحتوي صندوق على ${red} كرات حمراء و${green} كرات خضراء. ما احتمال سحب كرة حمراء عشوائياً؟`,
+      options,
+      correctIndex,
+      explanation: `الاحتمال = عدد الكرات الحمراء ÷ العدد الكلي = ${red}/${total}.`,
+      shortcut: 'عدد النواتج المطلوبة ÷ مجموع النواتج.',
+    };
+  }
+
+  if (kind === 14) {
+    // Exponents & Square Roots
+    if (rng() > 0.45) {
+      const base = pickOne(rng, [2, 3, 4, 5]);
+      const e1 = randInt(rng, 2, 6);
+      const e2 = randInt(rng, 1, 5);
+      const ansExp = e1 + e2;
+      const { options, correctIndex } = finalizeFourOptions(rng, `${base}^${ansExp}`, [
+        `${base}^${e1 * e2}`,
+        `${base}^${Math.abs(e1 - e2) || 1}`,
+        `${base * 2}^${ansExp}`,
+        `${base}^${ansExp + 1}`,
+      ]);
+      return {
+        id: qId,
+        track: 'qudurat',
+        section: 'كمي',
+        skillTag: 'الأسس والجذور',
+        difficulty: 'medium',
+        prompt: `ما ناتج تبسيط المقدار: (${base}^${e1}) × (${base}^${e2}) ؟`,
+        options,
+        correctIndex,
+        explanation: `عند ضرب الأساسات المتساوية نجمع الأسس: ${base}^(${e1}+${e2}) = ${base}^${ansExp}.`,
+        shortcut: 'الضرب بنفس الأساس = جمع الأسس.',
+      };
+    }
+    const n1 = randInt(rng, 3, 18);
+    const n2 = randInt(rng, 2, 14);
+    const ans = n1 + n2;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      String(ans),
+      buildNumericDistractors(ans, '', [1, -1, 2, -2, n1, n2])
+    );
+    return {
+      id: qId,
+      track: 'qudurat',
+      section: 'كمي',
+      skillTag: 'الأسس والجذور',
+      difficulty: 'easy',
+      prompt: `ما قيمة المقدار: √${n1 * n1} + √${n2 * n2} ؟`,
+      options,
+      correctIndex,
+      explanation: `√${n1 * n1} = ${n1}، و √${n2 * n2} = ${n2}. إذن المجموع = ${n1} + ${n2} = ${ans}.`,
+      shortcut: 'احسب كل جذر مربع على حدة ثم اجمع.',
+    };
+  }
+
+  if (kind === 15) {
+    // Fractions & Unit Conversions
+    if (rng() > 0.5) {
+      const denom = pickOne(rng, [3, 4, 5, 6, 8, 10]);
+      const numer = randInt(rng, 1, denom - 1);
+      const mult = randInt(rng, 3, 40);
+      const whole = denom * mult;
+      const ans = numer * mult;
+      const { options, correctIndex } = finalizeFourOptions(
+        rng,
+        String(ans),
+        buildNumericDistractors(ans, '', [mult, -mult, numer, denom, 10, -10])
+      );
+      return {
+        id: qId,
+        track: 'qudurat',
+        section: 'كمي',
+        skillTag: 'الكسور والنسب',
+        difficulty: 'easy',
+        prompt: `ما قيمة ${numer}/${denom} من العدد ${whole} ؟`,
+        options,
+        correctIndex,
+        explanation: `${whole} ÷ ${denom} = ${mult}، ثم نضرب في ${numer} فنحصل على ${ans}.`,
+        shortcut: 'اقسم على المقام أولاً ثم اضرب في البسط.',
+      };
+    }
+    const kmh = pickOne(rng, [18, 36, 54, 72, 90, 108, 126, 144]);
+    const ms = kmh / 3.6;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${ms} م/ث`,
+      buildNumericDistractors(ms, 'م/ث', [2, -2, 5, -5, 10, 4]),
+      'م/ث'
+    );
+    return {
+      id: qId,
+      track: 'qudurat',
+      section: 'كمي',
+      skillTag: 'تحويل الوحدات والسرعة',
+      difficulty: 'medium',
+      prompt: `تسير سيارة بسرعة ${kmh} كم/س. كم تعادل هذه السرعة بوحدة متر/ثانية (م/ث)؟`,
+      options,
+      correctIndex,
+      explanation: `للتحويل من كم/س إلى م/ث نضرب في 5/18 (أو نقسم على 3.6): ${kmh} ÷ 3.6 = ${ms} م/ث.`,
+      shortcut: 'كم/س ← م/ث : اقسم على 3.6 (أو اضرب في 5/18).',
+    };
+  }
+
+  if (kind === 16) {
+    // Profit, Loss & Zakat
+    const name = pickOne(rng, NAMES);
+    if (rng() > 0.45) {
+      const amount = randInt(rng, 2, 120) * 4000;
+      const zakat = amount / 40;
+      const { options, correctIndex } = finalizeFourOptions(
+        rng,
+        `${zakat.toLocaleString('en-US')} ريال`,
+        [
+          `${(amount / 20).toLocaleString('en-US')} ريال`,
+          `${(amount / 10).toLocaleString('en-US')} ريال`,
+          `${(amount / 40 + 100).toLocaleString('en-US')} ريال`,
+          `${(amount / 40 - 100).toLocaleString('en-US')} ريال`,
+        ],
+        'ريال'
+      );
+      return {
+        id: qId,
+        track: 'qudurat',
+        section: 'كمي',
+        skillTag: 'مسائل الزكاة (2.5%)',
+        difficulty: 'easy',
+        prompt: `لدى ${name} مبلغ ${amount.toLocaleString('en-US')} ريال حال عليه الحول. كم مقدار الزكاة الواجبة (2.5%)؟`,
+        options,
+        correctIndex,
+        explanation: `نسبة الزكاة 2.5% = 1/40. إذن الزكاة = ${amount.toLocaleString('en-US')} ÷ 40 = ${zakat.toLocaleString('en-US')} ريال.`,
+        shortcut: 'الزكاة = المبلغ ÷ 40 مباشرة.',
+      };
+    }
+    const cost = randInt(rng, 4, 40) * 25;
+    const margin = pickOne(rng, [10, 20, 25, 30, 40, 50]);
+    const sell = cost + (cost * margin) / 100;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${sell} ريال`,
+      buildNumericDistractors(sell, 'ريال', [margin, -margin, 25, -25, 50, -10]),
+      'ريال'
+    );
+    return {
+      id: qId,
+      track: 'qudurat',
+      section: 'كمي',
+      skillTag: 'الربح والخسارة',
+      difficulty: 'medium',
+      prompt: `اشترى ${name} بضاعة بسعر ${cost} ريال وباعها بربح ${margin}%. بكم باعها؟`,
+      options,
+      correctIndex,
+      explanation: `الربح = ${cost} × ${margin}% = ${(cost * margin) / 100} ريال. سعر البيع = ${cost} + ${(cost * margin) / 100} = ${sell} ريال.`,
+      shortcut: `سعر البيع = التكلفة × ${100 + margin}%.`,
+    };
+  }
+
+  if (kind === 17) {
+    // Circle Area, Circumference & Sector
+    const r = randInt(rng, 2, 20);
+    const askArea = rng() > 0.5;
+    if (askArea) {
+      const val = r * r;
+      const { options, correctIndex } = finalizeFourOptions(rng, `${val}π سم²`, [
+        `${2 * r}π سم²`,
+        `${val + r}π سم²`,
+        `${val * 2}π سم²`,
+        `${Math.max(1, val - r)}π سم²`,
+      ]);
+      return {
+        id: qId,
+        track: 'qudurat',
+        section: 'كمي',
+        skillTag: 'الدائرة والمساحة والمحيط',
+        difficulty: 'easy',
+        prompt: `دائرة نصف قطرها ${r} سم. ما مساحتها بدلالة π (ط)؟`,
+        options,
+        correctIndex,
+        explanation: `مساحة الدائرة = π نق² = π × ${r}² = ${val}π سم².`,
+        shortcut: 'المساحة = نق² ط · المحيط = 2 نق ط.',
+      };
+    }
+    const circ = 2 * r;
+    const { options, correctIndex } = finalizeFourOptions(rng, `${circ}π سم`, [
+      `${r * r}π سم`,
+      `${r}π سم`,
+      `${circ + 2}π سم`,
+      `${circ * 2}π سم`,
+    ]);
+    return {
+      id: qId,
+      track: 'qudurat',
+      section: 'كمي',
+      skillTag: 'الدائرة والمساحة والمحيط',
+      difficulty: 'easy',
+      prompt: `دائرة نصف قطرها ${r} سم. ما طول محيطها بدلالة π (ط)؟`,
+      options,
+      correctIndex,
+      explanation: `محيط الدائرة = 2 π نق = 2 × ${r} × π = ${circ}π سم.`,
+      shortcut: 'المحيط = القطر × ط.',
+    };
+  }
+
+  if (kind === 18) {
+    // Clock Angles & Days Cycle (signature Saudi Qudurat!)
+    if (rng() > 0.5) {
+      const h = randInt(rng, 1, 11);
+      const m = pickOne(rng, [0, 10, 20, 30, 40, 50]);
+      const raw = Math.abs(h * 30 - m * 5.5);
+      const angle = Math.min(raw, 360 - raw);
+      const fmtAng = Number.isInteger(angle) ? String(angle) : angle.toFixed(1);
+      const { options, correctIndex } = finalizeFourOptions(
+        rng,
+        `${fmtAng}°`,
+        [
+          `${Math.min(180, Math.abs(angle - 15))}°`,
+          `${Math.min(180, angle + 15)}°`,
+          `${Math.min(180, angle + 30)}°`,
+          `${Math.abs(360 - angle)}°`,
+        ],
+        '°'
+      );
+      return {
+        id: qId,
+        track: 'qudurat',
+        section: 'كمي',
+        skillTag: 'زوايا الساعة',
+        difficulty: 'hard',
+        prompt: `ما قياس الزاوية الصغرى بين عقربي الساعات والدقائق عند الساعة ${h}:${String(m).padStart(2, '0')} ؟`,
+        options,
+        correctIndex,
+        explanation: `بقانون الساعة: |الساعات × 30 - الدقائق × 5.5| = |${h * 30} - ${m * 5.5}| = ${raw}°، والزاوية الصغرى = ${fmtAng}°.`,
+        shortcut: 'الزاوية = |الساعة×30 - الدقيقة×11/2| (خذ الأصغر من 180°).',
+      };
+    }
+    const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const startIdx = randInt(rng, 0, 6);
+    const jump = randInt(rng, 18, 250);
+    const endIdx = (startIdx + jump) % 7;
+    const { options, correctIndex } = finalizeFourOptions(rng, days[endIdx], [
+      days[(endIdx + 1) % 7],
+      days[(endIdx + 2) % 7],
+      days[(endIdx + 6) % 7],
+      days[(endIdx + 4) % 7],
+    ]);
+    return {
+      id: qId,
+      track: 'qudurat',
+      section: 'كمي',
+      skillTag: 'الأيام والدوريات',
+      difficulty: 'medium',
+      prompt: `إذا كان اليوم هو ${days[startIdx]}، فماذا يكون اليوم بعد مرور ${jump} يوماً؟`,
+      options,
+      correctIndex,
+      explanation: `باقي قسمة ${jump} على 7 هو ${jump % 7}. نعدّ ${jump % 7} أيام بعد ${days[startIdx]} فيكون ${days[endIdx]}.`,
+      shortcut: 'خذ باقي القسمة على 7 فقط.',
+    };
+  }
+
+  // kind === 19: 3-Part Proportional Ratio
+  const r1 = randInt(rng, 1, 5);
+  const r2 = randInt(rng, 1, 5);
+  const r3 = randInt(rng, 2, 6);
+  const unitVal = randInt(rng, 5, 45) * 10;
+  const total = (r1 + r2 + r3) * unitVal;
+  const askPos = randInt(rng, 0, 2);
+  const ans = [r1, r2, r3][askPos] * unitVal;
+  const labels = ['الأول', 'الثاني', 'الثالث'];
+  const { options, correctIndex } = finalizeFourOptions(
+    rng,
+    `${ans} ريال`,
+    buildNumericDistractors(ans, 'ريال', [unitVal, -unitVal, 20, -20, 50, 100]),
+    'ريال'
+  );
   return {
     id: qId,
     track: 'qudurat',
     section: 'كمي',
-    skillTag: 'الإحصاء والاحتمالات',
-    difficulty: 'easy',
-    prompt: `يحتوي صندوق على ${red} كرات حمراء و${green} كرات خضراء. ما احتمال سحب كرة حمراء عشوائياً؟`,
+    skillTag: 'النسب الثلاثية وتوزيع الأرباح',
+    difficulty: 'medium',
+    prompt: `توزع مبلغ ${total} ريال بين ثلاثة أشخاص بنسبة ${r1} : ${r2} : ${r3}. ما نصيب الشخص ${labels[askPos]}؟`,
     options,
     correctIndex,
-    explanation: `الاحتمال = عدد الكرات الحمراء ÷ العدد الكلي = ${red}/${total}.`,
-    shortcut: 'عدد النواتج المطلوبة ÷ مجموع النواتج.',
+    explanation: `مجموع الأجزاء = ${r1 + r2 + r3}. قيمة الجزء = ${total} ÷ ${r1 + r2 + r3} = ${unitVal}. إذن نصيب ${labels[askPos]} = ${[r1, r2, r3][askPos]} × ${unitVal} = ${ans} ريال.`,
+    shortcut: 'قيمة الجزء = المبلغ الكلي ÷ مجموع الأجزاء.',
   };
 }
 
 function buildQuduratVerbal(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const kind = idx % 5;
+  const kind = idx % 6;
 
   if (kind === 0) {
     // Verbal Analogy
@@ -1033,33 +1631,56 @@ function buildQuduratVerbal(idx: number, qId: string, rng: () => number): Genera
     };
   }
 
-  // kind === 4: Reading Comprehension
-  const passage = pickOne(rng, QUDURAT_PASSAGES);
-  const pq = pickOne(rng, passage.questions);
-  const { options, correctIndex } = finalizeFourOptions(rng, pq.a, [...pq.d]);
+  if (kind === 4) {
+    // Reading Comprehension
+    const passage = pickOne(rng, QUDURAT_PASSAGES);
+    const pq = pickOne(rng, passage.questions);
+    const { options, correctIndex } = finalizeFourOptions(rng, pq.a, [...pq.d]);
+    return {
+      id: qId,
+      track: 'qudurat',
+      section: 'لفظي',
+      skillTag: 'استيعاب المقروء',
+      difficulty: 'medium',
+      passage: `${passage.title}: ${passage.text}`,
+      prompt: pq.q,
+      options,
+      correctIndex,
+      explanation: pq.why,
+      shortcut: 'عد مباشرة إلى الكلمات المفتاحية داخل الفقرة ولا تفترض معلومات خارج النص.',
+    };
+  }
+
+  // kind === 5: Vocabulary (Synonyms & Antonyms)
+  const v = pickOne(rng, VOCAB_PAIRS);
+  const askMeaning = rng() > 0.45;
+  const { options, correctIndex } = askMeaning
+    ? finalizeFourOptions(rng, v.meaning, [...v.distractM])
+    : finalizeFourOptions(rng, v.antonym, [...v.distractA]);
   return {
     id: qId,
     track: 'qudurat',
     section: 'لفظي',
-    skillTag: 'استيعاب المقروء',
+    skillTag: askMeaning ? 'معاني المفردات والترادف' : 'المتضادات والطباق',
     difficulty: 'medium',
-    passage: `${passage.title}: ${passage.text}`,
-    prompt: pq.q,
+    prompt: askMeaning
+      ? `ما المعنى الأقرب لكلمة «${v.word}» في اللغة العربية؟`
+      : `ما المضاد (العكس) الأدق لكلمة «${v.word}» في اللغة العربية؟`,
     options,
     correctIndex,
-    explanation: pq.why,
-    shortcut: 'عد مباشرة إلى الكلمات المفتاحية داخل الفقرة ولا تفترض معلومات خارج النص.',
+    explanation: `«${v.word}» تعني (${v.meaning})، ومضادها (${v.antonym}).`,
+    shortcut: 'ضع الكلمة داخل جملة قصيرة مألوفة لاكتشاف معناها أو ضدها.',
   };
 }
 
-/** Generates a single deterministic Qudurat question for index 0..49999. */
+/** Generates a single deterministic Qudurat question for index 0..49,999,999. */
 export function getQuduratQuestionByIndex(
   indexZeroBased: number,
   focus: 'all' | 'quant' | 'verbal' = 'all'
 ): GeneratedExamQuestion {
   const safeIdx = ((Math.trunc(indexZeroBased) % BANK_TOTAL_PER_TRACK) + BANK_TOTAL_PER_TRACK) % BANK_TOTAL_PER_TRACK;
   const qId = formatQId('Q', safeIdx);
-  const rng = makeRng(safeIdx * 7919 + 104729);
+  const rng = makeRng(safeIdx + 104729);
   const useQuant =
     focus === 'quant' ? true : focus === 'verbal' ? false : safeIdx % 2 === 0;
   return useQuant

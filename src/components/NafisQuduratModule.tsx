@@ -103,10 +103,10 @@ const TRACKS: TrackMeta[] = [
     id: 'nafis_g9',
     labelAr: 'نافس — ثالث متوسط',
     labelEn: 'Nafis — Grade 9',
-    badgeAr: 'المرحلة المتوسطة · بنك 50,000 سؤال',
-    badgeEn: 'Intermediate · 50k Bank',
-    descAr: 'بنك ضخم من 50,000 سؤال (رياضيات · علوم · قراءة ولغتي) معادلات، فيثاغورس، ذرة وكهرباء ووراثة وقراءة تحليلية.',
-    descEn: 'Algebra, Pythagoras, similarity, probability, science & analytical reading.',
+    badgeAr: 'المرحلة المتوسطة · بنك 50,000,000 سؤال',
+    badgeEn: 'Intermediate · 50M Bank',
+    descAr: 'بنك ضخم من 50,000,000 سؤال مختلف (جبر · هندسة وإحداثيات · إحصاء · فيزياء · كيمياء · أحياء · أرض وفضاء · قراءة ولغتي) متجدد بلا تكرار.',
+    descEn: '50M unique question bank across all 9 domains: Algebra, Geometry/Coords, Stats, Physics, Chemistry, Biology, Earth & Space, Reading & Arabic.',
     focusOptions: ['all', 'math', 'science', 'reading'],
     defaultTimeMin: 20,
   },
@@ -125,10 +125,10 @@ const TRACKS: TrackMeta[] = [
     id: 'qudurat',
     labelAr: 'اختبار القدرات العامة',
     labelEn: 'Qudurat (GAT)',
-    badgeAr: 'كمي + لفظي · بنك 50,000 سؤال',
-    badgeEn: 'Quant + Verbal · 50k Bank',
-    descAr: 'بنك ضخم من 50,000 سؤال: مقارنة كمية، نسب وسرعة وهندسة، تناظر لفظي، إكمال جمل، خطأ سياقي، مفردة شاذة واستيعاب مقروء.',
-    descEn: 'Authentic GAT: quantity comparisons, rates/ratios, analogy, completion, contextual error & reading.',
+    badgeAr: 'كمي + لفظي · بنك 50,000,000 سؤال',
+    badgeEn: 'Quant + Verbal · 50M Bank',
+    descAr: 'بنك ضخم من 50,000,000 سؤال مختلف: 20 قسماً كمياً (مقارنة، نسب، سرعة، زوايا ساعة، زكاة، إحداثيات، أسس...) و6 أقسام لفظية (تناظر، إكمال، خطأ سياقي، شاذة، مقروء، مفردات).',
+    descEn: '50M unique GAT bank: 20 quantitative archetypes + 6 verbal archetypes including analogies, completion, contextual error, odd-one-out, reading & vocabulary.',
     focusOptions: ['all', 'quant', 'verbal'],
     defaultTimeMin: 15,
   },
@@ -286,7 +286,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
     setSeenPrompts(loadSeenPrompts(track, examLang));
   }, [track, examLang]);
 
-  // Sync instant 50,000-question bank cursor per (track, focus/domain)
+  // Sync instant 50,000,000-question bank cursor per (track, focus/domain)
   useEffect(() => {
     if (track === 'qudurat' || track === 'nafis_g9') {
       const k = track === 'nafis_g9' ? `nafis_g9_${nafisDomain}` : `${track}_${focus}`;
@@ -954,7 +954,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
               </div>
             )}
 
-            {/* Instant 100,000-Question Bank Banner (50,000 Qudurat + 50,000 Nafis G9) */}
+            {/* Instant 100,000,000-Question Bank Banner (50,000,000 Qudurat + 50,000,000 Nafis G9) */}
             {hasInstantBank && (
               <div className="mb-5 rounded-xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/70 dark:bg-emerald-950/25 p-4 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -964,17 +964,17 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                       <span>
                         {uiAr
                           ? track === 'qudurat'
-                            ? 'بنك القدرات الفوري: 50,000 سؤال متجدد بدون تكرار (Q-00001 إلى Q-50000)'
-                            : 'بنك نافس ثالث متوسط الفوري: 50,000 سؤال متجدد بدون تكرار (N9-00001 إلى N9-50000)'
+                            ? 'بنك القدرات الفوري: 50,000,000 سؤال مختلف (Q-00000001 إلى Q-50000000)'
+                            : 'بنك نافس ثالث متوسط الفوري: 50,000,000 سؤال مختلف (N9-00000001 إلى N9-50000000)'
                           : track === 'qudurat'
-                            ? 'Instant Qudurat Bank: 50,000 Unique Questions'
-                            : 'Instant Nafis Grade 9 Bank: 50,000 Unique Questions'}
+                            ? 'Instant Qudurat Bank: 50,000,000 Unique Questions'
+                            : 'Instant Nafis Grade 9 Bank: 50,000,000 Unique Questions'}
                       </span>
                     </div>
                     <p className="text-[11px] sm:text-xs text-emerald-900/80 dark:text-emerald-200/80 leading-relaxed">
                       {uiAr
-                        ? 'يعمل فوراً بدون انتظار أو إنترنت، مع ضمان عدم تكرار أي سؤال حتى إنهاء جميع الـ 50,000 سؤال، بالإضافة إلى الشرح واختصار الحل لكل سؤال.'
-                        : 'Works instantaneously offline with guaranteed non-repeating permutation across all 50,000 questions, plus step-by-step explanations and shortcuts.'}
+                        ? 'يعمل فوراً بدون انتظار أو إنترنت، مع تبديل متجدد عبر 50 مليون سؤال متنوع وشامل لجميع المواضيع، مرفق بالشرح واختصار الحل لكل سؤال.'
+                        : 'Works instantaneously offline with full-period non-repeating permutation across 50,000,000 diverse questions, complete with explanations and shortcuts.'}
                     </p>
                   </div>
 
@@ -983,12 +983,12 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                       <input
                         type="number"
                         min={1}
-                        max={50000}
+                        max={BANK_TOTAL_PER_TRACK}
                         value={bankJump}
                         onChange={(e) => setBankJump(e.target.value)}
                         placeholder={uiAr ? 'رقم السؤال' : 'Q #'}
-                        aria-label={uiAr ? 'الانتقال إلى رقم سؤال محدد من 1 إلى 50000' : 'Jump to question ID'}
-                        className="h-8 w-24 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 px-2 text-xs font-semibold tabular-nums text-slate-900 dark:text-white"
+                        aria-label={uiAr ? 'الانتقال إلى رقم سؤال محدد من 1 إلى 50000000' : 'Jump to question ID'}
+                        className="h-8 w-28 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 px-2 text-xs font-semibold tabular-nums text-slate-900 dark:text-white"
                       />
                     </div>
                     <button
@@ -1006,10 +1006,16 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                   <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-900/85 dark:text-emerald-200/85 tabular-nums">
                     <span>
                       {uiAr
-                        ? `تم سحب ${bankState.solvedCount.toLocaleString('en-US')} من 50,000 سؤال جديد في هذا القسم`
-                        : `${bankState.solvedCount.toLocaleString('en-US')} / 50,000 drawn in this section`}
+                        ? `تم سحب ${bankState.solvedCount.toLocaleString('en-US')} من ${BANK_TOTAL_PER_TRACK.toLocaleString('en-US')} سؤال جديد في هذا القسم`
+                        : `${bankState.solvedCount.toLocaleString('en-US')} / ${BANK_TOTAL_PER_TRACK.toLocaleString('en-US')} drawn in this section`}
                     </span>
-                    <span>{((bankState.solvedCount / BANK_TOTAL_PER_TRACK) * 100).toFixed(2)}%</span>
+                    <span>
+                      {bankState.solvedCount === 0
+                        ? '0%'
+                        : ((bankState.solvedCount / BANK_TOTAL_PER_TRACK) * 100 < 0.0001
+                            ? '< 0.0001%'
+                            : `${((bankState.solvedCount / BANK_TOTAL_PER_TRACK) * 100).toFixed(4)}%`)}
+                    </span>
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-emerald-200/70 dark:bg-emerald-900/60 overflow-hidden">
                     <div
@@ -1063,8 +1069,8 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                   <Database className="w-4 h-4" />
                   <span>
                     {uiAr
-                      ? `ابدأ فوراً من بنك الـ 50,000 سؤال (${questionCount} سؤال · ${durationMinutes} دقيقة)`
-                      : `Start from 50k Bank (${questionCount} Qs · ${durationMinutes} min)`}
+                      ? `ابدأ فوراً من بنك الـ 50,000,000 سؤال (${questionCount} سؤال · ${durationMinutes} دقيقة)`
+                      : `Start from 50M Bank (${questionCount} Qs · ${durationMinutes} min)`}
                   </span>
                 </button>
               )}

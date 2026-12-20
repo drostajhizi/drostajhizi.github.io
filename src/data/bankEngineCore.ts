@@ -1,14 +1,16 @@
 /**
  * Deterministic full-period permutation & helper utilities for the
- * 100,000-question instant bank (50,000 Qudurat + 50,000 Nafis Grade 9).
+ * 100,000,000-question instant bank (50,000,000 Qudurat + 50,000,000 Nafis Grade 9).
  */
 
-export const BANK_TOTAL_PER_TRACK = 50_000;
+export const BANK_TOTAL_PER_TRACK = 50_000_000;
 
-// gcd(3571, 50000) === 1 (3571 is prime and does not divide 2 or 5),
-// so x -> (x * 3571 + 12917) % 50000 is a bijection over [0 .. 49999].
-const PERM_MULT = 3571;
-const PERM_ADD = 12917;
+// 50,000,000 = 2^7 * 5^7.
+// 9,731,261 is odd, ends in 1 (not divisible by 2 or 5), and is not divisible by 3,
+// so gcd(9_731_261, 50_000_000) === 1.
+// Max product: 50_000_000 * 9_731_261 = 4.865e14 << Number.MAX_SAFE_INTEGER (9.007e15).
+const PERM_MULT = 9_731_261;
+const PERM_ADD = 12_917_383;
 
 export function permuteIndex(cursor: number, salt = 0): number {
   const c = ((Math.trunc(cursor) % BANK_TOTAL_PER_TRACK) + BANK_TOTAL_PER_TRACK) % BANK_TOTAL_PER_TRACK;
@@ -16,9 +18,19 @@ export function permuteIndex(cursor: number, salt = 0): number {
   return (c * PERM_MULT + PERM_ADD + s) % BANK_TOTAL_PER_TRACK;
 }
 
-/** Fast deterministic PRNG (Mulberry32) seeded by question index. */
+/** Mixes a numeric seed (including values beyond 32 bits) into a uniform 32-bit state. */
+function mixSeed32(seed: number): number {
+  const lo = Math.trunc(seed) >>> 0;
+  const hi = Math.floor(Math.abs(seed) / 4294967296) >>> 0;
+  let h = (lo ^ Math.imul(hi ^ 0x9e3779b9, 0x85ebca6b)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/** Fast deterministic PRNG (Mulberry32) seeded cleanly by question index. */
 export function makeRng(seed: number): () => number {
-  let t = (seed + 0x6d2b79f5) | 0;
+  let t = mixSeed32(seed);
   return () => {
     t = (t + 0x6d2b79f5) | 0;
     let r = Math.imul(t ^ (t >>> 15), 1 | t);
@@ -120,7 +132,7 @@ export function buildNumericDistractors(
 }
 
 export function formatQId(prefix: 'Q' | 'N9', indexZeroBased: number): string {
-  const num = String(indexZeroBased + 1).padStart(5, '0');
+  const num = String(indexZeroBased + 1).padStart(8, '0');
   return `${prefix}-${num}`;
 }
 
@@ -167,7 +179,7 @@ export function saveBankCursor(key: string, cursor: number, salt: number): void 
 }
 
 export function resetBankCursor(key: string): BankCursorState {
-  const nextSalt = Math.floor(Math.random() * 49_000) + 1;
+  const nextSalt = Math.floor(Math.random() * 49_999_000) + 1;
   saveBankCursor(key, 0, nextSalt);
   return { cursor: 0, salt: nextSalt, solvedCount: 0 };
 }

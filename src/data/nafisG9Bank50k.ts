@@ -10,7 +10,7 @@ import {
   randInt,
 } from './bankEngineCore';
 
-/** Exact 9-domain filter supported by the 50,000-question Nafis engine */
+/** Exact 9-domain filter supported by the 50,000,000-question Nafis engine */
 export type NafisDomainFilter =
   | 'all'
   | 'math'
@@ -141,6 +141,62 @@ const BIO_CONCEPTS: ReadonlyArray<{
     why: 'الفيروسات تفتقر إلى جدار وتراكيب بكتيرية تستهدفها المضادات الحيوية.',
     tip: 'البكتيريا ← مضاد حيوي · الفيروسات ← لقاحات ومضادات فيروسية.',
   },
+  {
+    tag: 'النقل في الخلية',
+    q: 'ما اسم حركة جزيئات الماء عبر الغشاء البلازمي من التركيز الأعلى للماء إلى التركيز الأقل؟',
+    a: 'الخاصية الأسموزية',
+    d: ['النقل النشط', 'البناء الضوئي', 'الانقسام المتساوي'],
+    why: 'الأسموزية هي انتشار الماء خاصة عبر غشاء شبه منفذ دون استهلاك طاقة.',
+    tip: 'انتشار الماء = أسموزية · يحتاج طاقة = نقل نشط.',
+  },
+  {
+    tag: 'تصنيف المخلوقات',
+    q: 'ما الخاصية الأساسية التي تميّز البكتيريا (بدائية النواة) عن خلايا الإنسان (حقيقية النواة)؟',
+    a: 'عدم وجود نواة محاطة بغشاء نووي في البكتيريا',
+    d: ['عدم وجود مادة وراثية إطلاقاً', 'وجود بلاستيدات خضراء في الإنسان', 'كون البكتيريا عديدة الخلايا دائماً'],
+    why: 'بدائية النواة لا تحيط مادتها الوراثية بغلاف نووي.',
+    tip: 'بدائية = بدون غشاء نووي · حقيقية = نواة محاطة بغشاء.',
+  },
+  {
+    tag: 'الجهاز الهضمي',
+    q: 'ما الإنزيم الموجود في اللعاب والذي يبدأ بهضم النشويات داخل الفم؟',
+    a: 'الأميليز',
+    d: ['الأنسولين', 'الهيموجلوبين', 'الكيراتين'],
+    why: 'إنزيم الأميليز يحوّل النشا إلى سكريات أبسط في الفم.',
+    tip: 'اللعاب ← أميليز ← هضم النشويات.',
+  },
+  {
+    tag: 'الجهاز العصبي',
+    q: 'ما الوحدة التركيبية والوظيفية الأساسية في الجهاز العصبي؟',
+    a: 'العصبون (الخلية العصبية)',
+    d: ['النفرون', 'السنخ الرئوي', 'الصفيحة الدموية'],
+    why: 'العصبون ينقل السيالات العصبية بين الدماغ وأعضاء الجسم.',
+    tip: 'عصبي = عصبون · كلوي = نفرون · رئوي = حويصلة هوائية.',
+  },
+  {
+    tag: 'التنفس الخلوي',
+    q: 'ما نواتج التنفس الخلوي الهوائي للجلوكوز بوجود الأكسجين؟',
+    a: 'ثاني أكسيد الكربون وماء وطاقة (ATP)',
+    d: ['جلوكوز وأكسجين فقط', 'نيتروجين وميثان', 'نشا وأملاح معدنية'],
+    why: 'التنفس الخلوي يكسر الجلوكوز لإطلاق طاقة ATP مع خروج CO₂ و H₂O.',
+    tip: 'التنفس الخلوي يُنتج CO₂ + H₂O + ATP.',
+  },
+  {
+    tag: 'العلاقات البيئية',
+    q: 'عندما يستفيد مخلوقان كلاهما من وجود الآخر معاً، تسمّى هذه العلاقة:',
+    a: 'تبادل منفعة (تقايض)',
+    d: ['تطفل', 'افتراس', 'تنافس حاد'],
+    why: 'في التقايض يستفيد الطرفان مثل النحلة والزهرة.',
+    tip: 'الكل مستفيد = تقايض · مستفيد ومضرور = تطفل.',
+  },
+  {
+    tag: 'الانقسام المتساوي',
+    q: 'ما أهمية الانقسام المتساوي (الميتوزي) في جسم الإنسان؟',
+    a: 'النمو وتعويض الخلايا التالفة والتكاثر اللاجنسي',
+    d: ['إنتاج الأمشاج فقط', 'اختزال عدد الكروموسومات إلى النصف', 'تثبيت النيتروجين في الجو'],
+    why: 'الانقسام المتساوي ينتج خلايا جسدية مطابقة تماماً للأم.',
+    tip: 'متساوي = نمو وترميم (2n ← 2n).',
+  },
 ];
 
 // Earth & Space concepts
@@ -216,6 +272,78 @@ const EARTH_CONCEPTS: ReadonlyArray<{
     why: 'السنة الضوئية هي المسافة التي يقطعها الضوء في سنة واحدة.',
     tip: 'السنة الضوئية تقيس مسافة وليس زمناً!',
   },
+  {
+    tag: 'طبقة الأوزون',
+    q: 'ما الغاز الموجود في طبقة الستراتوسفير ويحمي الأرض من الأشعة فوق البنفسجية الضارة؟',
+    a: 'الأوزون (O₃)',
+    d: ['أول أكسيد الكربون', 'الهيليوم', 'الميثان'],
+    why: 'طبقة الأوزون تمتص معظم الأشعة فوق البنفسجية القادمة من الشمس.',
+    tip: 'الأوزون O₃ في الستراتوسفير يحمي الحياة على الأرض.',
+  },
+  {
+    tag: 'المجموعة الشمسية',
+    q: 'ما الكوكب الذي يُلقّب بـ «الكوكب الأحمر» بسبب وفرة أكسيد الحديد على سطحه؟',
+    a: 'المريخ',
+    d: ['الزهرة', 'عطارد', 'المشتري'],
+    why: 'التربة الغنية بأكسيد الحديد (الصدأ) تمنح المريخ لونه الأحمر.',
+    tip: 'الكوكب الأحمر = المريخ · أكبر الكواكب = المشتري.',
+  },
+  {
+    tag: 'التجوية والتعرية',
+    q: 'ما الفرق الرئيس بين التجوية والتعرية في علوم الأرض؟',
+    a: 'التجوية تفتت الصخور في مكانها، بينما التعرية تنقل الفتات من مكانه',
+    d: ['التعرية تفتت والتجوية تنقل', 'كلاهما يوقف حركة الرياح', 'التجوية تحدث فقط في الفضاء'],
+    why: 'التجوية تكسر الصخر ثم تأتي التعرية (ماء/رياح/جليد) لنقله.',
+    tip: 'تجوية = تفتيت · تعرية = نقل · ترسيب = إلقاء.',
+  },
+  {
+    tag: 'المد والجزر',
+    q: 'ما القوة الرئيسة المسؤولة عن حدوث ظاهرتي المد والجزر في المحيطات؟',
+    a: 'قوة جاذبية القمر (وبدرجة أقل الشمس)',
+    d: ['الرياح الموسمية وحدها', 'ثوران البراكين البحرية', 'الضغط الجوي المرتفع'],
+    why: 'جاذبية القمر تسحب مياه المحيطات مكونةً مدّاً في الجهتين المواجهة والمقابلة.',
+    tip: 'المد والجزر سببه جاذبية القمر والشمس.',
+  },
+  {
+    tag: 'المجال المغناطيسي',
+    q: 'أي طبقة من باطن الأرض السائلة يُعزى إليها توليد المجال المغناطيسي للأرض؟',
+    a: 'اللب الخارجي المنصهر (الحديد والنيكل)',
+    d: ['القشرة القارية الصلبة', 'الستراتوسفير', 'الغلاف المائي'],
+    why: 'حركة الحديد والنيكل المنصهرين في اللب الخارجي تولّد المجال المغناطيسي.',
+    tip: 'اللب الخارجي سائل ← المجال المغناطيسي الواقي.',
+  },
+  {
+    tag: 'دورة الماء',
+    q: 'ما العملية التي يتحول فيها بخار الماء إلى قطيرات سائلة تتشكل منها السحب؟',
+    a: 'التكاثف',
+    d: ['التبخر', 'النتح', 'الترشيح'],
+    why: 'عندما يبرد بخار الماء الصاعد يتكاثف مكوناً السحب.',
+    tip: 'سائل←غاز (تبخر) · غاز←سائل (تكاثف).',
+  },
+  {
+    tag: 'المجرات',
+    q: 'إلى أي نوع من المجرات تنتمي مجرتنا «درب التبانة»؟',
+    a: 'مجرة حلزونية (لولبية)',
+    d: ['مجرة إهليلجية', 'مجرة غير منتظمة', 'كويكب حلقي'],
+    why: 'درب التبانة مجرة حلزونية ذات أذرع يقع نظامنا الشمسي في إحداها.',
+    tip: 'درب التبانة = مجرة حلزونية.',
+  },
+];
+
+// Real compounds for Chemistry molar mass calculations
+const COMPOUNDS: ReadonlyArray<{ name: string; formula: string; molarMass: number; bond: string }> = [
+  { name: 'الماء', formula: 'H₂O', molarMass: 18, bond: 'تساهمية قطبية' },
+  { name: 'ثاني أكسيد الكربون', formula: 'CO₂', molarMass: 44, bond: 'تساهمية' },
+  { name: 'كلوريد الصوديوم (ملح الطعام)', formula: 'NaCl', molarMass: 58.5, bond: 'أيونية' },
+  { name: 'الميثان', formula: 'CH₄', molarMass: 16, bond: 'تساهمية' },
+  { name: 'الأمونيا (النشادر)', formula: 'NH₃', molarMass: 17, bond: 'تساهمية قطبية' },
+  { name: 'كربونات الكالسيوم', formula: 'CaCO₃', molarMass: 100, bond: 'أيونية وتساهمية' },
+  { name: 'حمض الكبريتيك', formula: 'H₂SO₄', molarMass: 98, bond: 'تساهمية قطبية' },
+  { name: 'الجلوكوز', formula: 'C₆H₁₂O₆', molarMass: 180, bond: 'تساهمية' },
+  { name: 'أكسيد المغنيسيوم', formula: 'MgO', molarMass: 40, bond: 'أيونية' },
+  { name: 'هيدروكسيد الصوديوم', formula: 'NaOH', molarMass: 40, bond: 'أيونية' },
+  { name: 'الأكسجين الجزيئي', formula: 'O₂', molarMass: 32, bond: 'تساهمية غير قطبية' },
+  { name: 'النيتروجين الجزيئي', formula: 'N₂', molarMass: 28, bond: 'تساهمية ثلاثية' },
 ];
 
 // Reading Comprehension Passages
@@ -308,6 +436,52 @@ const G9_PASSAGES: ReadonlyArray<{
         a: 'تحديد الوقت والاتجاهات ومواقيت الصلاة',
         d: ['علاج الأمراض المزمنة', 'قياس شدة الزلازل', 'توليد الكهرباء'],
         why: 'ذُكر ذلك صراحة في منتصف الفقرة.',
+      },
+    ],
+  },
+  {
+    title: 'الطاقة النظيفة وتحلية المياه',
+    text: 'تتجه المشاريع البيئية الحديثة إلى ربط محطات تحلية مياه البحر بمصادر الطاقة المتجددة كالشمس والرياح؛ مما يقلّل الاعتماد على الوقود الأحفوري، ويخفض الانبعاثات الكربونية، ويضمن استدامة إمدادات المياه العذبة بتكلفة بيئية أقل.',
+    qs: [
+      {
+        skill: 'الفكرة الرئيسة',
+        q: 'ما الفائدة الأبرز لربط محطات التحلية بالطاقة المتجددة؟',
+        a: 'خفض الانبعاثات الكربونية وضمان استدامة المياه بتكلفة بيئية أقل',
+        d: ['زيادة الاعتماد على الوقود الأحفوري', 'إيقاف توفير المياه العذبة', 'رفع تلوث الهواء'],
+        why: 'لخّصت الفقرة ذلك كأثر مباشر لربط التحلية بالشمس والرياح.',
+      },
+      {
+        skill: 'الاستنتاج',
+        q: 'ما البديل الذي تسعى هذه المشاريع لتقليل الاعتماد عليه؟',
+        a: 'الوقود الأحفوري',
+        d: ['الشمس والرياح', 'مياه البحر', 'التقنية الحديثة'],
+        why: 'نصّت الفقرة على تقليل الاعتماد على الوقود الأحفوري.',
+      },
+    ],
+  },
+  {
+    title: 'المهارات الرقمية والمواطنة الواعية',
+    text: 'لا تقتصر المواطنة الرقمية على معرفة استخدام الأجهزة والتطبيقات، بل تشمل احترام الخصوصية، والتحقق من مصداقية الأخبار قبل مشاركتها، والحفاظ على لغة حوار مهذبة وآمنة في الفضاء الإلكتروني.',
+    qs: [
+      {
+        skill: 'الفهم الضمني',
+        q: 'أي سلوك مما يلي يعبّر عن المواطنة الرقمية الواعية؟',
+        a: 'التحقق من مصداقية الخبر قبل إعادة نشره',
+        d: ['مشاركة الشائعات بسرعة', 'نشر بيانات الآخرين الخاصة', 'استخدام ألفاظ مسيئة'],
+        why: 'الفقرة عدّت التحقق من المصداقية ركناً من المواطنة الرقمية.',
+      },
+    ],
+  },
+  {
+    title: 'العمل التطوعي وأثره في المجتمع',
+    text: 'يمثل العمل التطوعي ركيزةً إنسانيةً واجتماعيةً تعزّز التكافل بين أفراد المجتمع، وتمنح الشباب فرصة اكتساب خبرات عملية ومهارات قيادية وتنظيمية تعود بالنفع على الفرد والوطن معاً.',
+    qs: [
+      {
+        skill: 'الغرض من النص',
+        q: 'ما الهدف الرئيس الذي يبرز في النص؟',
+        a: 'بيان فوائد العمل التطوعي للمجتمع والشباب معاً',
+        d: ['التحذير من العمل الجماعي', 'حصر التطوع في كبار السن فقط', 'تجاهل المهارات القيادية'],
+        why: 'النص يبرز التكافل الاجتماعي مع الخبرات والمهارات التي يكتسبها الشباب.',
       },
     ],
   },
@@ -418,17 +592,101 @@ const G9_ARABIC_LANG: ReadonlyArray<{
     why: 'في الفعل الثلاثي نرد الألف لأصلها بالمضارع أو المصدر.',
     tip: 'واو ← (ا) · ياء ← (ى).',
   },
+  {
+    tag: 'الممنوع من الصرف',
+    q: 'ما علامة جرّ كلمة «مساجد» في: (صلّيتُ في مساجدَ كثيرةٍ)؟',
+    a: 'الفتحة نيابةً عن الكسرة؛ لأنه ممنوع من الصرف',
+    d: ['الكسرة الظاهرة', 'الياء', 'الضمة المقدرة'],
+    why: 'صيغة منتهى الجموع (مساجد) تُمنع من الصرف فتُجر بالفتحة إذا خلت من أل والإضافة.',
+    tip: 'ممنوع من الصرف نكرة = يُجر بالفتحة.',
+  },
+  {
+    tag: 'الاسم المنقوص والمقصور',
+    q: 'ما نوع كلمة «الهدى» و«الساعي» على الترتيب؟',
+    a: 'الهدى: اسم مقصور · الساعي: اسم منقوص',
+    d: ['كلاهما ممدود', 'الأول منقوص والثاني مقصور', 'كلاهما مبني'],
+    why: 'المقصور ينتهي بألف لازمة، والمنقوص ينتهي بياء لازمة مكسور ما قبلها.',
+    tip: 'مقصور (ا/ى) · منقوص (ي) · ممدود (اء).',
+  },
+  {
+    tag: 'لا النافية للجنس',
+    q: 'ما نوع اسم «لا» في: (لا طالبَ علمٍ مهمِلٌ)؟',
+    a: 'مضاف (منصوب)',
+    d: ['مفرد مبني', 'خبر مقدم', 'نعت مرفوع'],
+    why: 'أضيف الاسم «طالب» إلى «علم» فهو مضاف معرب منصوب.',
+    tip: 'المفرد مبني · المضاف والشبيه بالمضاف منصوب.',
+  },
+  {
+    tag: 'المفعول المطلق',
+    q: 'ما إعراب «اجتهاداً» في: (اجتهدَ الطالبُ اجتهاداً عظيماً)؟',
+    a: 'مفعول مطلق منصوب وعلامة نصبه الفتحة',
+    d: ['حال منصوبة', 'تمييز منصوب', 'مفعول به منصوب'],
+    why: 'مصدر منصوب مأخوذ من لفظ الفعل نفسه.',
+    tip: 'مصدر من نفس لفظ الفعل = مفعول مطلق.',
+  },
+  {
+    tag: 'أسلوب الشرط',
+    q: 'ما جواب الشرط في: (مَن يَزْرَعْ خيراً يَحْصُدْ خيراً)؟',
+    a: 'يحصدْ (فعل مضارع مجزوم بالسكون)',
+    d: ['يزرعْ', 'خيراً', 'مَن'],
+    why: '«مَن» أداة شرط جازمة، «يزرعْ» فعل الشرط، و«يحصدْ» جوابه.',
+    tip: 'أداة شرط + فعل الشرط + جواب الشرط.',
+  },
+  {
+    tag: 'البلاغة (الطباق والمقابلة)',
+    q: 'ما المحسّن البديعي في قولنا: (يُحيي اللهُ الأرضَ بعدَ موتها)؟',
+    a: 'طباق إيجاب',
+    d: ['جناس تام', 'سجع', 'تورية'],
+    why: 'الجمع بين الكلمة وضدها (يحيي ≠ موتها) يُعد طباق إيجاب.',
+    tip: 'كلمة وضدها = طباق · جملة وضدها = مقابلة.',
+  },
+  {
+    tag: 'البلاغة (التشبيه البليغ)',
+    q: 'ما نوع التشبيه في: (العِلمُ نورٌ)؟',
+    a: 'تشبيه بليغ (حُذفت الأداة ووجه الشبه)',
+    d: ['تشبيه تمثيلي', 'استعارة تصريحية', 'كناية'],
+    why: 'اقتصر على المشبه (العلم) والمشبه به (نور) فقط.',
+    tip: 'مشبه + مشبه به فقط = تشبيه بليغ.',
+  },
+  {
+    tag: 'العطف والتابع',
+    q: 'في قولنا: (حضر المعلمُ ثمّ المديرُ)، ماذا يفيد حرف العطف «ثمّ»؟',
+    a: 'الترتيب مع التراخي (وجود مهلة زمنية)',
+    d: ['المشاركة دون ترتيب', 'الترتيب والتعقيب السريع', 'التخيير'],
+    why: 'الواو لمطلق الجمع، الفاء للتعقيب، وثمّ للتراخي.',
+    tip: 'و = جمع · ف = فوري · ثمّ = بعد مهلة.',
+  },
+];
+
+// Combinatorial Morphological Pattern Pool (Arabic Lang variety booster)
+const MORPH_WORDS: ReadonlyArray<{ word: string; root: string; pattern: string; kind: string }> = [
+  { word: 'كَاتِب', root: 'ك ت ب', pattern: 'فَاعِل', kind: 'اسم فاعل' },
+  { word: 'مَكْتُوب', root: 'ك ت ب', pattern: 'مَفْعُول', kind: 'اسم مفعول' },
+  { word: 'صَانِع', root: 'ص ن ع', pattern: 'فَاعِل', kind: 'اسم فاعل' },
+  { word: 'مَسْمُوع', root: 'س م ع', pattern: 'مَفْعُول', kind: 'اسم مفعول' },
+  { word: 'مِنْشَار', root: 'ن ش ر', pattern: 'مِفْعَال', kind: 'اسم آلة' },
+  { word: 'مِطْرَقَة', root: 'ط ر ق', pattern: 'مِفْعَلَة', kind: 'اسم آلة' },
+  { word: 'غَفَّار', root: 'غ ف ر', pattern: 'فَعَّال', kind: 'صيغة مبالغة' },
+  { word: 'عَلِيم', root: 'ع ل م', pattern: 'فَعِيل', kind: 'صيغة مبالغة' },
+  { word: 'أَكْبَر', root: 'ك ب ر', pattern: 'أَفْعَل', kind: 'اسم تفضيل' },
+  { word: 'اسْتِخْرَاج', root: 'خ ر ج', pattern: 'اسْتِفْعَال', kind: 'مصدر سداسي' },
+  { word: 'انْكِسَار', root: 'ك س ر', pattern: 'انْفِعَال', kind: 'مصدر خماسي' },
+  { word: 'تَعْلِيم', root: 'ع ل م', pattern: 'تَفْعِيل', kind: 'مصدر رباعي' },
+  { word: 'مُدَرِّب', root: 'د ر ب', pattern: 'مُفَعِّل', kind: 'اسم فاعل غير ثلاثي' },
+  { word: 'مَلْعَب', root: 'ل ع ب', pattern: 'مَفْعَل', kind: 'اسم مكان' },
+  { word: 'مَطْلَع', root: 'ط ل ع', pattern: 'مَفْعَل', kind: 'اسم زمان' },
+  { word: 'مُقَاتَلَة', root: 'ق ت ل', pattern: 'مُفَاعَلَة', kind: 'مصدر رباعي' },
 ];
 
 // ================= 1. ALGEBRA =================
 function buildAlgebra(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const k = idx % 5;
+  const k = idx % 8;
   if (k === 0) {
     // Linear equation with variable on both sides
-    const x = randInt(rng, 1, 18);
-    const a = randInt(rng, 4, 11);
+    const x = randInt(rng, 1, 35);
+    const a = randInt(rng, 4, 15);
     const c = randInt(rng, 1, a - 1);
-    const b = randInt(rng, 2, 20);
+    const b = randInt(rng, 2, 40);
     const d = (a - c) * x + b;
     const { options, correctIndex } = finalizeFourOptions(
       rng,
@@ -450,9 +708,9 @@ function buildAlgebra(idx: number, qId: string, rng: () => number): GeneratedExa
   }
   if (k === 1) {
     // Discriminant of quadratic
-    const a = randInt(rng, 1, 3);
-    const b = randInt(rng, -9, 9);
-    const c = randInt(rng, -6, 9);
+    const a = randInt(rng, 1, 4);
+    const b = randInt(rng, -12, 12);
+    const c = randInt(rng, -9, 12);
     const disc = b * b - 4 * a * c;
     const ans = disc > 0 ? 'حلّان حقيقيان مختلفان' : disc === 0 ? 'حل حقيقي واحد' : 'لا توجد حلول حقيقية';
     const { options, correctIndex } = finalizeFourOptions(rng, ans, [
@@ -476,8 +734,8 @@ function buildAlgebra(idx: number, qId: string, rng: () => number): GeneratedExa
   }
   if (k === 2) {
     // Roots by factoring
-    const r1 = randInt(rng, 1, 10);
-    const r2 = randInt(rng, 1, 10);
+    const r1 = randInt(rng, 1, 15);
+    const r2 = randInt(rng, 1, 15);
     const { options, correctIndex } = finalizeFourOptions(rng, `${r1} و ${r2}`, [
       `${r1 + 1} و ${r2}`,
       `${-r1} و ${-r2}`,
@@ -499,8 +757,8 @@ function buildAlgebra(idx: number, qId: string, rng: () => number): GeneratedExa
   }
   if (k === 3) {
     // Linear system sum
-    const x = randInt(rng, 2, 14);
-    const y = randInt(rng, 1, 12);
+    const x = randInt(rng, 2, 24);
+    const y = randInt(rng, 1, 20);
     const s = x + y;
     const diff = x - y;
     const askX = rng() > 0.5;
@@ -523,33 +781,109 @@ function buildAlgebra(idx: number, qId: string, rng: () => number): GeneratedExa
       shortcut: askX ? 'اجمع المعادلتين واقسم على 2.' : 'اطرح المعادلتين واقسم على 2.',
     };
   }
-  // Exponents evaluation
-  const base = randInt(rng, 2, 5);
-  const e1 = randInt(rng, 2, 4);
-  const e2 = randInt(rng, 1, e1 - 1);
-  const ans = Math.pow(base, e1 - e2);
+  if (k === 4) {
+    // Exponents evaluation
+    const base = randInt(rng, 2, 6);
+    const e1 = randInt(rng, 3, 6);
+    const e2 = randInt(rng, 1, e1 - 1);
+    const ans = Math.pow(base, e1 - e2);
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      String(ans),
+      buildNumericDistractors(ans, '', [base, -base, 1, -1, 2, 4])
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الجبر',
+      skillTag: 'قوانين الأسس',
+      difficulty: 'easy',
+      prompt: `ما قيمة المقدار: (${base}^${e1}) ÷ (${base}^${e2}) ؟`,
+      options,
+      correctIndex,
+      explanation: `عند قسمة الأساسات المتساوية نطرح الأسس: ${base}^(${e1} - ${e2}) = ${base}^${e1 - e2} = ${ans}.`,
+      shortcut: 'القسمة ← طرح الأسس · الضرب ← جمع الأسس.',
+    };
+  }
+  if (k === 5) {
+    // Function evaluation f(x) = a*x^2 + b*x + c or linear
+    const a = randInt(rng, 1, 5);
+    const b = randInt(rng, -8, 12);
+    const c = randInt(rng, -10, 15);
+    const x = randInt(rng, -4, 8);
+    const val = a * x * x + b * x + c;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      String(val),
+      buildNumericDistractors(val, '', [a, -a, 2, -2, 4, -4])
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الجبر',
+      skillTag: 'الدوال والتعويض',
+      difficulty: 'medium',
+      prompt: `إذا كانت د(س) = ${a === 1 ? '' : a}س² ${b >= 0 ? '+' : '-'} ${Math.abs(b)}س ${c >= 0 ? '+' : '-'} ${Math.abs(c)}، فما قيمة د(${x})؟`,
+      options,
+      correctIndex,
+      explanation: `بالتعويض عن س = ${x}: ${a}×(${x}²) ${b >= 0 ? '+' : '-'} ${Math.abs(b)}×(${x}) ${c >= 0 ? '+' : '-'} ${Math.abs(c)} = ${val}.`,
+      shortcut: 'ابدأ بحساب مربع س أولاً قبل الضرب والجمع.',
+    };
+  }
+  if (k === 6) {
+    // Linear inequality
+    const m = randInt(rng, 2, 9);
+    const bound = randInt(rng, 2, 18);
+    const b = randInt(rng, 1, 20);
+    const rhs = m * bound + b;
+    const sym = pickOne(rng, ['>', '<', '≥', '≤'] as const);
+    const ans = `س ${sym} ${bound}`;
+    const otherSyms = ['>', '<', '≥', '≤'].filter((s) => s !== sym);
+    const { options, correctIndex } = finalizeFourOptions(rng, ans, [
+      `س ${otherSyms[0]} ${bound}`,
+      `س ${sym} ${bound + 2}`,
+      `س ${sym} ${Math.max(0, bound - 1)}`,
+    ]);
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الجبر',
+      skillTag: 'المتباينات الخطية',
+      difficulty: 'medium',
+      prompt: `ما مجموعة حل المتباينة: ${m}س + ${b} ${sym} ${rhs} ؟`,
+      options,
+      correctIndex,
+      explanation: `نطرح ${b}: ${m}س ${sym} ${m * bound}، ثم نقسم على ${m} فنجد ${ans}.`,
+      shortcut: 'تبقى علامة المتباينة كما هي عند القسمة على عدد موجب.',
+    };
+  }
+  // Slope-intercept y = mx + b
+  const m = randInt(rng, -6, 9) || 3;
+  const b = randInt(rng, -12, 15);
+  const askSlope = rng() > 0.45;
+  const ans = askSlope ? m : b;
   const { options, correctIndex } = finalizeFourOptions(
     rng,
     String(ans),
-    buildNumericDistractors(ans, '', [base, -base, 1, -1, 2, 4])
+    buildNumericDistractors(ans, '', [b - m || 2, -1, 1, 2, -2, 3])
   );
   return {
     id: qId,
     track: 'nafis_g9',
     section: 'رياضيات · الجبر',
-    skillTag: 'قوانين الأسس',
+    skillTag: 'معادلة المستقيم بصيغة الميل والمقطع',
     difficulty: 'easy',
-    prompt: `ما قيمة المقدار: (${base}^${e1}) ÷ (${base}^${e2}) ؟`,
+    prompt: `في معادلة المستقيم: ص = ${m}س ${b >= 0 ? '+' : '-'} ${Math.abs(b)}، ما قيمة ${askSlope ? 'الميل (م)' : 'المقطع الصادي (ب)'}؟`,
     options,
     correctIndex,
-    explanation: `عند قسمة الأساسات المتساوية نطرح الأسس: ${base}^(${e1} - ${e2}) = ${base}^${e1 - e2} = ${ans}.`,
-    shortcut: 'القسمة ← طرح الأسس · الضرب ← جمع الأسس.',
+    explanation: `الصيغة العامة ص = م س + ب حيث الميل م = ${m} والمقطع الصادي ب = ${b}.`,
+    shortcut: 'معامل س هو الميل، والحد الثابت هو المقطع الصادي.',
   };
 }
 
 // ================= 2. GEOMETRY & COORDINATES =================
 function buildGeometryCoords(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const k = idx % 6;
+  const k = idx % 9;
   if (k === 0) {
     // Slope between two points
     const x1 = randInt(rng, -6, 6);
@@ -703,34 +1037,106 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
       shortcut: 'ربّع معامل التشابه لإيجاد المساحة.',
     };
   }
-  // Trig ratio in right triangle
-  const triples: Array<[number, number, number]> = [[3, 4, 5], [5, 12, 13], [8, 15, 17]];
-  const [opp, adj, hyp] = pickOne(rng, triples);
-  const fn = pickOne(rng, ['جا (sin)', 'جتا (cos)', 'ظا (tan)'] as const);
-  const ans = fn.startsWith('جا') ? `${opp}/${hyp}` : fn.startsWith('جتا') ? `${adj}/${hyp}` : `${opp}/${adj}`;
-  const { options, correctIndex } = finalizeFourOptions(rng, ans, [
-    `${adj}/${hyp}`,
-    `${opp}/${hyp}`,
-    `${opp}/${adj}`,
-    `${adj}/${opp}`,
+  if (k === 5) {
+    // Trig ratio in right triangle
+    const triples: Array<[number, number, number]> = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]];
+    const [opp, adj, hyp] = pickOne(rng, triples);
+    const fn = pickOne(rng, ['جا (sin)', 'جتا (cos)', 'ظا (tan)'] as const);
+    const ans = fn.startsWith('جا') ? `${opp}/${hyp}` : fn.startsWith('جتا') ? `${adj}/${hyp}` : `${opp}/${adj}`;
+    const { options, correctIndex } = finalizeFourOptions(rng, ans, [
+      `${adj}/${hyp}`,
+      `${opp}/${hyp}`,
+      `${opp}/${adj}`,
+      `${adj}/${opp}`,
+    ]);
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الهندسة والإحداثيات',
+      skillTag: 'النسب المثلثية',
+      difficulty: 'medium',
+      prompt: `في مثلث قائم الزاوية، المقابل = ${opp} سم، والمجاور = ${adj} سم، والوتر = ${hyp} سم. ما قيمة ${fn}؟`,
+      options,
+      correctIndex,
+      explanation: `جا = مقابل/وتر (${opp}/${hyp})، جتا = مجاور/وتر (${adj}/${hyp})، ظا = مقابل/مجاور (${opp}/${adj}).`,
+      shortcut: 'جا مقابل/وتر · جتا مجاور/وتر · ظا مقابل/مجاور.',
+    };
+  }
+  if (k === 6) {
+    // Volume of rectangular prism
+    const l = randInt(rng, 3, 18);
+    const w = randInt(rng, 2, 14);
+    const h = randInt(rng, 2, 12);
+    const vol = l * w * h;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${vol} سم³`,
+      buildNumericDistractors(vol, 'سم³', [l * w, -h * 4, 12, -12, 24]),
+      'سم³'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الهندسة والإحداثيات',
+      skillTag: 'الحجوم والمجسمات',
+      difficulty: 'easy',
+      prompt: `متوازي مستطيلات أبعاده ${l} سم، ${w} سم، و${h} سم. ما حجمه؟`,
+      options,
+      correctIndex,
+      explanation: `الحجم = الطول × العرض × الارتفاع = ${l} × ${w} × ${h} = ${vol} سم³.`,
+      shortcut: 'V = l × w × h.',
+    };
+  }
+  if (k === 7) {
+    // Interior angle sum of convex polygon
+    const n = randInt(rng, 4, 16);
+    const sum = (n - 2) * 180;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${sum}°`,
+      [`${n * 180}°`, `${(n - 1) * 180}°`, `${Math.max(180, (n - 3) * 180)}°`, `${sum + 90}°`],
+      '°'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الهندسة والإحداثيات',
+      skillTag: 'زوايا المضلعات',
+      difficulty: 'medium',
+      prompt: `ما مجموع قياسات الزوايا الداخلية لمضلع محدب عدد أضلاعه ${n} ضلعاً؟`,
+      options,
+      correctIndex,
+      explanation: `المجموع = (ن - 2) × 180° = (${n} - 2) × 180° = ${sum}°.`,
+      shortcut: '(عدد الأضلاع - 2) × 180°.',
+    };
+  }
+  // k === 8: Circle area / circumference
+  const r = randInt(rng, 2, 25);
+  const askArea = rng() > 0.5;
+  const val = askArea ? r * r : 2 * r;
+  const unit = askArea ? 'سم²' : 'سم';
+  const { options, correctIndex } = finalizeFourOptions(rng, `${val}π ${unit}`, [
+    `${(askArea ? 2 * r : r * r)}π ${unit}`,
+    `${val + r}π ${unit}`,
+    `${val * 2}π ${unit}`,
   ]);
   return {
     id: qId,
     track: 'nafis_g9',
     section: 'رياضيات · الهندسة والإحداثيات',
-    skillTag: 'النسب المثلثية',
-    difficulty: 'medium',
-    prompt: `في مثلث قائم الزاوية، المقابل = ${opp} سم، والمجاور = ${adj} سم، والوتر = ${hyp} سم. ما قيمة ${fn}؟`,
+    skillTag: 'الدائرة والقطاع',
+    difficulty: 'easy',
+    prompt: `دائرة نصف قطرها ${r} سم. ما ${askArea ? 'مساحتها' : 'طول محيطها'} بدلالة π؟`,
     options,
     correctIndex,
-    explanation: `جا = مقابل/وتر (${opp}/${hyp})، جتا = مجاور/وتر (${adj}/${hyp})، ظا = مقابل/مجاور (${opp}/${adj}).`,
-    shortcut: 'جا مقابل/وتر · جتا مجاور/وتر · ظا مقابل/مجاور.',
+    explanation: askArea ? `المساحة = π × ${r}² = ${val}π سم².` : `المحيط = 2 × π × ${r} = ${val}π سم.`,
+    shortcut: askArea ? 'π نق²' : '2 π نق',
   };
 }
 
 // ================= 3. STATISTICS & PROBABILITY =================
 function buildStatsProb(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const k = idx % 4;
+  const k = idx % 7;
   if (k === 0) {
     // Mean of 5 numbers
     const target = randInt(rng, 8, 30);
@@ -808,35 +1214,108 @@ function buildStatsProb(idx: number, qId: string, rng: () => number): GeneratedE
       shortcut: isPerm ? 'الترتيب مهم ← تباديل.' : 'الترتيب غير مهم ← توافيق.',
     };
   }
-  // Probability
-  const red = randInt(rng, 2, 7);
-  const blue = randInt(rng, 2, 7);
-  const total = red + blue;
-  const pct = Math.round((red / total) * 100);
-  const ans = `${red}/${total}`;
-  const { options, correctIndex } = finalizeFourOptions(rng, ans, [
-    `${blue}/${total}`,
-    `${red}/${blue}`,
-    `1/${total}`,
-    `${Math.max(1, red - 1)}/${total}`,
+  if (k === 3) {
+    // Probability
+    const red = randInt(rng, 2, 14);
+    const blue = randInt(rng, 2, 14);
+    const total = red + blue;
+    const pct = Math.round((red / total) * 100);
+    const ans = `${red}/${total}`;
+    const { options, correctIndex } = finalizeFourOptions(rng, ans, [
+      `${blue}/${total}`,
+      `${red}/${blue}`,
+      `1/${total}`,
+      `${Math.max(1, red - 1)}/${total}`,
+    ]);
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الإحصاء والاحتمالات',
+      skillTag: 'الاحتمال النظري',
+      difficulty: 'easy',
+      prompt: `كيس يحتوي على ${red} كرات حمراء و${blue} كرات زرقاء. ما احتمال سحب كرة حمراء عشوائياً؟`,
+      options,
+      correctIndex,
+      explanation: `الاحتمال = عدد الحمراء ÷ المجموع الكلي = ${red}/${total} (قرابة ${pct}%).`,
+      shortcut: 'عدد النواتج المرغوبة ÷ جميع النواتج الممكنة.',
+    };
+  }
+  if (k === 4) {
+    // Missing value from mean
+    const avg = randInt(rng, 12, 50);
+    const x1 = avg + randInt(rng, -8, 8);
+    const x2 = avg + randInt(rng, -8, 8);
+    const x3 = avg + randInt(rng, -8, 8);
+    const missing = 4 * avg - (x1 + x2 + x3);
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      String(missing),
+      buildNumericDistractors(missing, '', [1, -1, 2, -2, 4, -4])
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الإحصاء والاحتمالات',
+      skillTag: 'المتوسط وإيجاد القيمة المجهولة',
+      difficulty: 'medium',
+      prompt: `إذا كان المتوسط الحسابي للأعداد (${x1}، ${x2}، ${x3}، س) هو ${avg}، فما قيمة س؟`,
+      options,
+      correctIndex,
+      explanation: `المجموع الكلي = 4 × ${avg} = ${4 * avg}. إذن س = ${4 * avg} - ${x1 + x2 + x3} = ${missing}.`,
+      shortcut: 'اضرب المتوسط في عدد القيم ثم اطرح المعلوم.',
+    };
+  }
+  if (k === 5) {
+    // Mode & Median
+    const mode = randInt(rng, 4, 28);
+    const arr = [mode - 3, mode, mode, mode + 2, mode + 6, mode, mode + 9];
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      String(mode),
+      buildNumericDistractors(mode, '', [2, -3, 6, 9, 1])
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الإحصاء والاحتمالات',
+      skillTag: 'المنوال والوسيط',
+      difficulty: 'easy',
+      prompt: `ما المنوال لمجموعة القيم: ${arr.join('، ')} ؟`,
+      options,
+      correctIndex,
+      explanation: `المنوال هو القيمة الأكثر تكراراً في البيانات، وهنا تكررت القيمة ${mode} ثلاث مرات.`,
+      shortcut: 'المنوال = القيمة الأكثر تكراراً.',
+    };
+  }
+  // k === 6: Independent compound event probability
+  const nSides = pickOne(rng, [6, 8, 10, 12]);
+  const target = pickOne(rng, ['عدد زوجي', 'عدد أكبر من 2'] as const);
+  const fav = target === 'عدد زوجي' ? Math.floor(nSides / 2) : nSides - 2;
+  const num = fav;
+  const den = nSides * 2;
+  const { options, correctIndex } = finalizeFourOptions(rng, `${num}/${den}`, [
+    `${fav}/${nSides}`,
+    `1/${den}`,
+    `${Math.max(1, num - 1)}/${den}`,
+    `${num}/${nSides}`,
   ]);
   return {
     id: qId,
     track: 'nafis_g9',
     section: 'رياضيات · الإحصاء والاحتمالات',
-    skillTag: 'الاحتمال النظري',
-    difficulty: 'easy',
-    prompt: `كيس يحتوي على ${red} كرات حمراء و${blue} كرات زرقاء. ما احتمال سحب كرة حمراء عشوائياً؟`,
+    skillTag: 'الحوادث المركبة المستقلة',
+    difficulty: 'hard',
+    prompt: `عند رمي قطعة نقد (شعار/كتابة) ومكعب منتظم مرقم من 1 إلى ${nSides}، ما احتمال ظهور «شعار» و«${target}» معاً؟`,
     options,
     correctIndex,
-    explanation: `الاحتمال = عدد الحمراء ÷ المجموع الكلي = ${red}/${total} (قرابة ${pct}%).`,
-    shortcut: 'عدد النواتج المرغوبة ÷ جميع النواتج الممكنة.',
+    explanation: `احتمال الشعار = 1/2، واحتمال ${target} = ${fav}/${nSides}. بالضرب: (1/2) × (${fav}/${nSides}) = ${num}/${den}.`,
+    shortcut: 'للحوادث المستقلة نضرب الاحتمالين معاً.',
   };
 }
 
 // ================= 4. PHYSICS =================
 function buildPhysics(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const k = idx % 5;
+  const k = idx % 8;
   if (k === 0) {
     const m = randInt(rng, 2, 25);
     const a = randInt(rng, 2, 9);
@@ -931,33 +1410,105 @@ function buildPhysics(idx: number, qId: string, rng: () => number): GeneratedExa
       shortcut: 'KE = ½ m v².',
     };
   }
-  // Wave speed v = f * lambda
-  const f = randInt(rng, 2, 20);
-  const lam = randInt(rng, 2, 15);
-  const speed = f * lam;
+  if (k === 4) {
+    // Wave speed v = f * lambda
+    const f = randInt(rng, 2, 40);
+    const lam = randInt(rng, 2, 25);
+    const speed = f * lam;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${speed} م/ث`,
+      buildNumericDistractors(speed, 'م/ث', [f, -f, lam, 10, -10]),
+      'م/ث'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'علوم · الفيزياء',
+      skillTag: 'الموجات وسرعتها',
+      difficulty: 'medium',
+      prompt: `موجة ترددها ${f} هرتز وطولها الموجي ${lam} متر. ما سرعة انتشارها؟`,
+      options,
+      correctIndex,
+      explanation: `سرعة الموجة = التردد × الطول الموجي = ${f} × ${lam} = ${speed} م/ث.`,
+      shortcut: 'v = f × λ.',
+    };
+  }
+  if (k === 5) {
+    // Density rho = m / V
+    const rho = randInt(rng, 2, 18);
+    const V = randInt(rng, 3, 25);
+    const m = rho * V;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${rho} جم/سم³`,
+      buildNumericDistractors(rho, 'جم/سم³', [1, -1, 2, -2, 3, 5]),
+      'جم/سم³'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'علوم · الفيزياء',
+      skillTag: 'الكثافة والكتلة والحجم',
+      difficulty: 'easy',
+      prompt: `مادة كتلتها ${m} جم وحجمها ${V} سم³. ما كثافتها؟`,
+      options,
+      correctIndex,
+      explanation: `الكثافة = الكتلة ÷ الحجم = ${m} ÷ ${V} = ${rho} جم/سم³.`,
+      shortcut: 'ρ = m ÷ V.',
+    };
+  }
+  if (k === 6) {
+    // Pressure P = F / A
+    const P = randInt(rng, 5, 50) * 10;
+    const A = randInt(rng, 2, 12);
+    const F = P * A;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${P} باسكال`,
+      buildNumericDistractors(P, 'باسكال', [10, -10, 20, 50, -20]),
+      'باسكال'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'علوم · الفيزياء',
+      skillTag: 'الضغط والقوة والمساحة',
+      difficulty: 'medium',
+      prompt: `تؤثر قوة مقدارها ${F} نيوتن عمودياً على سطح مساحته ${A} م². ما مقدار الضغط الناتج؟`,
+      options,
+      correctIndex,
+      explanation: `الضغط = القوة ÷ المساحة = ${F} ÷ ${A} = ${P} باسكال.`,
+      shortcut: 'P = F ÷ A.',
+    };
+  }
+  // k === 7: Electrical Power P = V * I
+  const V = pickOne(rng, [6, 9, 12, 24, 110, 220]);
+  const I = randInt(rng, 1, 15);
+  const P = V * I;
   const { options, correctIndex } = finalizeFourOptions(
     rng,
-    `${speed} م/ث`,
-    buildNumericDistractors(speed, 'م/ث', [f, -f, lam, 10, -10]),
-    'م/ث'
+    `${P} واط`,
+    buildNumericDistractors(P, 'واط', [V, -V, I, 10, 20, -10]),
+    'واط'
   );
   return {
     id: qId,
     track: 'nafis_g9',
     section: 'علوم · الفيزياء',
-    skillTag: 'الموجات وسرعتها',
-    difficulty: 'medium',
-    prompt: `موجة ترددها ${f} هرتز وطولها الموجي ${lam} متر. ما سرعة انتشارها؟`,
+    skillTag: 'القدرة الكهربائية',
+    difficulty: 'easy',
+    prompt: `جهاز كهربائي يعمل على جهد ${V} فولت ويمر به تيار شدته ${I} أمبير. ما قدرته الكهربائية؟`,
     options,
     correctIndex,
-    explanation: `سرعة الموجة = التردد × الطول الموجي = ${f} × ${lam} = ${speed} م/ث.`,
-    shortcut: 'v = f × λ.',
+    explanation: `القدرة الكهربائية = الجهد × التيار = ${V} × ${I} = ${P} واط.`,
+    shortcut: 'P = V × I.',
   };
 }
 
 // ================= 5. CHEMISTRY =================
 function buildChemistry(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const k = idx % 4;
+  const k = idx % 7;
   if (k === 0) {
     const el = pickOne(rng, ELEMENTS);
     const A = el.Z + el.N;
@@ -1021,36 +1572,110 @@ function buildChemistry(idx: number, qId: string, rng: () => number): GeneratedE
       shortcut: 'الكتلة محفوظة في التفاعلات الكيميائية.',
     };
   }
-  const el = pickOne(rng, ELEMENTS);
-  const { options, correctIndex } = finalizeFourOptions(rng, el.group, [
-    'فلز قلوي',
-    'لافلز',
-    'غاز نبيل',
-    'هالوجين',
-    'شبه فلز',
-  ]);
+  if (k === 3) {
+    const el = pickOne(rng, ELEMENTS);
+    const { options, correctIndex } = finalizeFourOptions(rng, el.group, [
+      'فلز قلوي',
+      'لافلز',
+      'غاز نبيل',
+      'هالوجين',
+      'شبه فلز',
+    ]);
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'علوم · الكيمياء',
+      skillTag: 'الجدول الدوري والخصائص',
+      difficulty: 'medium',
+      prompt: `إلى أي فئة كيميائية في الجدول الدوري ينتمي عنصر ${el.name} (${el.sym}) ذو العدد الذري ${el.Z}؟`,
+      options,
+      correctIndex,
+      explanation: `ينتمي عنصر ${el.name} (${el.sym}) إلى فئة (${el.group}) في الدورة ${el.period}.`,
+      shortcut: 'تعرّف على مواقع الفلزات القلوية والهالوجينات والغازات النبيلة.',
+    };
+  }
+  if (k === 4) {
+    // Mass from moles * molarMass
+    const comp = pickOne(rng, COMPOUNDS);
+    const moles = randInt(rng, 1, 12);
+    const mass = moles * comp.molarMass;
+    const fmt = Number.isInteger(mass) ? String(mass) : mass.toFixed(1);
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${fmt} جم`,
+      buildNumericDistractors(mass, 'جم', [comp.molarMass, -comp.molarMass, 10, -10, 5]),
+      'جم'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'علوم · الكيمياء',
+      skillTag: 'المول والكتلة المولية',
+      difficulty: 'hard',
+      prompt: `إذا كانت الكتلة المولية لمركب ${comp.name} (${comp.formula}) هي ${comp.molarMass} جم/مول، فما كتلة ${moles} مول منه؟`,
+      options,
+      correctIndex,
+      explanation: `الكتلة = عدد المولات × الكتلة المولية = ${moles} × ${comp.molarMass} = ${fmt} جم.`,
+      shortcut: 'm = n × M.',
+    };
+  }
+  if (k === 5) {
+    // Bond type
+    const comp = pickOne(rng, COMPOUNDS);
+    const { options, correctIndex } = finalizeFourOptions(rng, comp.bond, [
+      'أيونية',
+      'تساهمية',
+      'تساهمية قطبية',
+      'فلزية',
+    ]);
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'علوم · الكيمياء',
+      skillTag: 'الروابط الكيميائية',
+      difficulty: 'medium',
+      prompt: `ما نوع الرابطة الكيميائية السائدة في مركب ${comp.name} (${comp.formula})؟`,
+      options,
+      correctIndex,
+      explanation: `الرابطة في ${comp.name} (${comp.formula}) هي رابطة (${comp.bond}).`,
+      shortcut: 'فلز + لافلز = أيونية · لافلز + لافلز = تساهمية.',
+    };
+  }
+  // k === 6: Solution percent concentration
+  const pct = pickOne(rng, [5, 10, 15, 20, 25, 30, 40]);
+  const solVol = pickOne(rng, [100, 200, 250, 400, 500, 800, 1000]);
+  const solute = (pct * solVol) / 100;
+  const { options, correctIndex } = finalizeFourOptions(
+    rng,
+    `${solute} جم`,
+    buildNumericDistractors(solute, 'جم', [pct, -pct, 10, -10, 25]),
+    'جم'
+  );
   return {
     id: qId,
     track: 'nafis_g9',
     section: 'علوم · الكيمياء',
-    skillTag: 'الجدول الدوري والخصائص',
+    skillTag: 'المحاليل والتركيز المئوي',
     difficulty: 'medium',
-    prompt: `إلى أي فئة كيميائية في الجدول الدوري ينتمي عنصر ${el.name} (${el.sym}) ذو العدد الذري ${el.Z}؟`,
+    prompt: `كم جراماً من المذاب تلزم لتحضير ${solVol} جم من محلول تركيزه الكتلي ${pct}% ؟`,
     options,
     correctIndex,
-    explanation: `ينتمي عنصر ${el.name} (${el.sym}) إلى فئة (${el.group}) في الدورة ${el.period}.`,
-    shortcut: 'تعرّف على مواقع الفلزات القلوية والهالوجينات والغازات النبيلة.',
+    explanation: `كتلة المذاب = ${solVol} × (${pct} ÷ 100) = ${solute} جم.`,
+    shortcut: 'المذاب = المحلول × النسبة المئوية.',
   };
 }
 
 // ================= 6. BIOLOGY =================
 function buildBiology(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  if (idx % 2 === 0) {
+  const k = idx % 4;
+  if (k === 0) {
     const crosses: Array<{ p1: string; p2: string; q: string; a: string; d: [string, string, string]; why: string }> = [
       { p1: 'TT', p2: 'tt', q: 'نسبة الأبناء أصحاب الصفة السائدة', a: '100% (جميعهم Tt)', d: ['50%', '75%', '25%'], why: 'كل ناتج يحمل T من الأول و t من الثاني (100% Tt).' },
       { p1: 'Tt', p2: 'Tt', q: 'نسبة الأبناء أصحاب الصفة المتنحية (tt)', a: '25%', d: ['50%', '75%', '0%'], why: 'النواتج: TT, Tt, Tt, tt أي 1 من 4 = 25%.' },
       { p1: 'Tt', p2: 'tt', q: 'نسبة الأبناء أصحاب الصفة السائدة (Tt)', a: '50%', d: ['25%', '75%', '100%'], why: 'النواتج: Tt, Tt, tt, tt أي 50% سائد هجين.' },
       { p1: 'Tt', p2: 'Tt', q: 'النسبة المظهرية للأبناء (سائد : متنحٍ)', a: '3 : 1', d: ['1 : 1', '1 : 3', '2 : 2'], why: '3 أفراد سائدون مقابل فرد واحد متنحٍ.' },
+      { p1: 'TT', p2: 'Tt', q: 'نسبة الأبناء أصحاب الصفة المتنحية (tt)', a: '0%', d: ['25%', '50%', '75%'], why: 'الأب الأول يعطي T دائماً فلا يظهر أي فرد tt.' },
+      { p1: 'tt', p2: 'tt', q: 'نسبة الأبناء أصحاب الصفة المتنحية (tt)', a: '100%', d: ['50%', '25%', '0%'], why: 'كلا الأبوين متنحٍ فتكون جميع الأبناء متنحية.' },
     ];
     const cr = pickOne(rng, crosses);
     const { options, correctIndex } = finalizeFourOptions(rng, cr.a, [...cr.d]);
@@ -1065,6 +1690,55 @@ function buildBiology(idx: number, qId: string, rng: () => number): GeneratedExa
       correctIndex,
       explanation: cr.why,
       shortcut: 'ارسم مربع بانيت 2×2 لحساب النسب بدقة.',
+    };
+  }
+  if (k === 1) {
+    // Procedural DNA complementary strand (thousands of unique strands!)
+    const bases = ['A', 'T', 'C', 'G'] as const;
+    const comp: Record<string, string> = { A: 'T', T: 'A', C: 'G', G: 'C' };
+    const len = randInt(rng, 6, 9);
+    const strand = Array.from({ length: len }, () => pickOne(rng, bases)).join('');
+    const right = strand.split('').map((b) => comp[b]).join('');
+    const wrong1 = strand.split('').reverse().join('');
+    const wrong2 = right.replace(/A/g, 'U');
+    const wrong3 = right.slice(0, -1) + (right.endsWith('A') ? 'C' : 'A');
+    const { options, correctIndex } = finalizeFourOptions(rng, right, [wrong1, wrong2, wrong3]);
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'علوم · الأحياء',
+      skillTag: 'الوراثة الجزيئية و DNA',
+      difficulty: 'medium',
+      prompt: `ما الشريط المكمل لشريط DNA التالي: (${strand}) ؟`,
+      options,
+      correctIndex,
+      explanation: `وفق قاعدة الاقتران في DNA (A↔T و C↔G)، فإن المكمل هو (${right}).`,
+      shortcut: 'A↔T و C↔G (وتذكر أن U يوجد في RNA فقط).',
+    };
+  }
+  if (k === 2) {
+    // 10% energy pyramid rule
+    const levels = ['المنتجات', 'المستهلكات الأولى', 'المستهلكات الثانية', 'المستهلكات الثالثة'];
+    const baseEnergy = randInt(rng, 1, 90) * 1000;
+    const steps = randInt(rng, 1, 3);
+    const ans = baseEnergy / Math.pow(10, steps);
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${ans} جول`,
+      [`${baseEnergy / Math.pow(10, Math.max(0, steps - 1))} جول`, `${ans / 10} جول`, `${ans * 2} جول`, `${baseEnergy * 0.5} جول`],
+      'جول'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'علوم · الأحياء',
+      skillTag: 'هرم الطاقة والبيئة',
+      difficulty: 'medium',
+      prompt: `إذا كانت الطاقة في مستوى «${levels[0]}» تساوي ${baseEnergy.toLocaleString('en-US')} جول، فكم تصل تقريباً إلى مستوى «${levels[steps]}»؟`,
+      options,
+      correctIndex,
+      explanation: `وفق قاعدة الـ 10%، ينتقل عشر الطاقة فقط في كل خطوة غذائية: ${baseEnergy.toLocaleString('en-US')} ÷ 10^${steps} = ${ans} جول.`,
+      shortcut: 'احذف صفراً واحداً مع كل صعود مستوى غذائي.',
     };
   }
   const c = pickOne(rng, BIO_CONCEPTS);
@@ -1085,10 +1759,11 @@ function buildBiology(idx: number, qId: string, rng: () => number): GeneratedExa
 
 // ================= 7. EARTH & SPACE =================
 function buildEarth(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  if (idx % 3 === 0) {
-    // Seismic wave or light-year distance calculation
-    const speed = pickOne(rng, [5, 6, 7, 8]); // km/s
-    const time = randInt(rng, 4, 25);
+  const k = idx % 4;
+  if (k === 0) {
+    // Seismic wave distance calculation
+    const speed = pickOne(rng, [5, 6, 7, 8, 9]);
+    const time = randInt(rng, 4, 45);
     const dist = speed * time;
     const { options, correctIndex } = finalizeFourOptions(
       rng,
@@ -1107,6 +1782,54 @@ function buildEarth(idx: number, qId: string, rng: () => number): GeneratedExamQ
       correctIndex,
       explanation: `المسافة = السرعة × الزمن = ${speed} × ${time} = ${dist} كم.`,
       shortcut: 'd = v × t.',
+    };
+  }
+  if (k === 1) {
+    // Atmospheric temperature lapse rate (-6°C per km approx.)
+    const groundTemp = randInt(rng, 18, 44);
+    const altKm = randInt(rng, 1, 7);
+    const topTemp = groundTemp - altKm * 6;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${topTemp}°م`,
+      buildNumericDistractors(topTemp, '°م', [6, -6, 3, -3, 12]),
+      '°م'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'علوم · الأرض والفضاء',
+      skillTag: 'الطقس وطبقات الغلاف الجوي',
+      difficulty: 'medium',
+      prompt: `إذا كانت درجة الحرارة عند سطح الأرض ${groundTemp}°م وتنخفض بمعدل 6°م لكل 1 كم ارتفاعاً، فكم تكون تقريباً على ارتفاع ${altKm} كم؟`,
+      options,
+      correctIndex,
+      explanation: `مقدار الانخفاض = ${altKm} × 6 = ${altKm * 6}°م. إذن الحرارة = ${groundTemp} - ${altKm * 6} = ${topTemp}°م.`,
+      shortcut: 'كل 1 كم ارتفاعاً ← اطرح نحو 6°م.',
+    };
+  }
+  if (k === 2) {
+    // Radioactive half-life dating
+    const halfLives = randInt(rng, 1, 4);
+    const startMass = pickOne(rng, [80, 100, 120, 160, 200, 320, 400]);
+    const remain = startMass / Math.pow(2, halfLives);
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${remain} جم`,
+      [`${startMass / 2} جم`, `${remain * 2} جم`, `${remain / 2} جم`, `${Math.max(1, remain + 10)} جم`],
+      'جم'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'علوم · الأرض والفضاء',
+      skillTag: 'العمر المطلق ونصف العمر',
+      difficulty: 'hard',
+      prompt: `عينة صخرية تحتوي على ${startMass} جم من نظير مشع. كم يتبقى منه بعد مرور ${halfLives} فترات نصف عمر؟`,
+      options,
+      correctIndex,
+      explanation: `نقسم الكتلة على 2 في كل فترة نصف عمر: ${startMass} ÷ 2^${halfLives} = ${remain} جم.`,
+      shortcut: 'اقسم على 2 بعدد فترات نصف العمر.',
     };
   }
   const c = pickOne(rng, EARTH_CONCEPTS);
@@ -1146,7 +1869,45 @@ function buildReading(qId: string, rng: () => number): GeneratedExamQuestion {
 }
 
 // ================= 9. ARABIC GRAMMAR / SPELLING / RHETORIC =================
-function buildArabicLang(qId: string, rng: () => number): GeneratedExamQuestion {
+function buildArabicLang(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
+  if (idx % 3 === 0) {
+    const mw = pickOne(rng, MORPH_WORDS);
+    const askPattern = rng() > 0.45;
+    if (askPattern) {
+      const distracts = MORPH_WORDS.filter((x) => x.pattern !== mw.pattern)
+        .map((x) => x.pattern)
+        .slice(0, 6);
+      const { options, correctIndex } = finalizeFourOptions(rng, mw.pattern, distracts);
+      return {
+        id: qId,
+        track: 'nafis_g9',
+        section: 'لغتي · نحو وإملاء وبلاغة',
+        skillTag: 'الميزان الصرفي',
+        difficulty: 'medium',
+        prompt: `ما الوزن الصرفي لكلمة «${mw.word}» (من الجذر: ${mw.root})؟`,
+        options,
+        correctIndex,
+        explanation: `مقابلة حروف الجذر (${mw.root}) بـ (ف ع ل) تعطي الوزن «${mw.pattern}».`,
+        shortcut: 'جرّد الكلمة إلى جذرها الثلاثي ثم أبقِ حروف الزيادة.',
+      };
+    }
+    const distracts = MORPH_WORDS.filter((x) => x.kind !== mw.kind)
+      .map((x) => x.kind)
+      .slice(0, 6);
+    const { options, correctIndex } = finalizeFourOptions(rng, mw.kind, distracts);
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'لغتي · نحو وإملاء وبلاغة',
+      skillTag: 'المشتقات والمصادر',
+      difficulty: 'medium',
+      prompt: `ما النوع الصرفي لكلمة «${mw.word}» في اللغة العربية؟`,
+      options,
+      correctIndex,
+      explanation: `كلمة «${mw.word}» هي (${mw.kind}) على وزن «${mw.pattern}».`,
+      shortcut: `احفظ الوزن ${mw.pattern} لتمييز ${mw.kind}.`,
+    };
+  }
   const s = pickOne(rng, G9_ARABIC_LANG);
   const { options, correctIndex } = finalizeFourOptions(rng, s.a, [...s.d]);
   return {
@@ -1176,7 +1937,7 @@ export function getNafisG9QuestionByIndex(
     ((Math.trunc(indexZeroBased) % BANK_TOTAL_PER_TRACK) + BANK_TOTAL_PER_TRACK) %
     BANK_TOTAL_PER_TRACK;
   const qId = formatQId('N9', safeIdx);
-  const rng = makeRng(safeIdx * 6997 + 224737);
+  const rng = makeRng(safeIdx + 224737);
 
   let domain = safeIdx % 9;
   if (focus === 'algebra') domain = 0;
@@ -1210,7 +1971,7 @@ export function getNafisG9QuestionByIndex(
     case 7:
       return buildReading(qId, rng);
     default:
-      return buildArabicLang(qId, rng);
+      return buildArabicLang(subIdx, qId, rng);
   }
 }
 
