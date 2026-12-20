@@ -40,12 +40,57 @@ import {
   saveBankCursor,
   type BankCursorState,
 } from '../data/bankEngineCore';
-import { drawQuduratBatch } from '../data/quduratBank50k';
+import {
+  drawQuduratBatch,
+  QUDURAT_TOPIC_LABELS,
+  type QuduratTopicFilter,
+} from '../data/quduratBank50k';
 import {
   drawNafisG9Batch,
   NAFIS_DOMAIN_LABELS,
   type NafisDomainFilter,
 } from '../data/nafisG9Bank50k';
+import { SmartEvaluatorsPanel } from './SmartEvaluatorsPanel';
+
+interface MistakeEntry {
+  key: string;
+  id: string;
+  track: NafisQuduratTrack;
+  skillTag: string;
+  section: string;
+  prompt: string;
+  passage?: string;
+  comparisonA?: string;
+  comparisonB?: string;
+  options: [string, string, string, string];
+  userPick: number | null;
+  correctIndex: 0 | 1 | 2 | 3;
+  explanation: string;
+  shortcut: string;
+  timestamp: number;
+}
+
+const MISTAKES_KEY = 'duroos_tajheez_nq_mistakes_v1';
+const MAX_MISTAKES = 250;
+
+function loadMistakes(): MistakeEntry[] {
+  try {
+    const raw = localStorage.getItem(MISTAKES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_MISTAKES) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveMistakes(list: MistakeEntry[]): void {
+  try {
+    localStorage.setItem(MISTAKES_KEY, JSON.stringify(list.slice(0, MAX_MISTAKES)));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 interface NafisQuduratModuleProps {
   lang: LangCode;
@@ -250,7 +295,20 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
   const [attempts, setAttempts] = useState<NafisQuduratAttempt[]>(() => loadAttempts());
   const hasInstantBank = track === 'qudurat' || track === 'nafis_g9';
   const [nafisDomain, setNafisDomain] = useState<NafisDomainFilter>('all');
-  const bankKey = track === 'nafis_g9' ? `nafis_g9_${nafisDomain}` : `${track}_${focus}`;
+  const [quduratTopic, setQuduratTopic] = useState<QuduratTopicFilter>('all');
+  const [showSmartTools, setShowSmartTools] = useState<boolean>(false);
+  const [showMistakesPanel, setShowMistakesPanel] = useState<boolean>(false);
+  const [mistakes, setMistakes] = useState<MistakeEntry[]>(() => loadMistakes());
+  const [mistakeTrackFilter, setMistakeTrackFilter] = useState<'all' | 'qudurat' | 'nafis'>('all');
+  const [mistakeSkillFilter, setMistakeSkillFilter] = useState<string>('all');
+  const [isRetestMode, setIsRetestMode] = useState<boolean>(false);
+
+  const bankKey =
+    track === 'nafis_g9'
+      ? `nafis_g9_${nafisDomain}`
+      : track === 'qudurat'
+        ? `qudurat_${quduratTopic}`
+        : `${track}_${focus}`;
   const [bankState, setBankState] = useState<BankCursorState>(() =>
     loadBankCursor(
       (initialTrack ?? 'qudurat') === 'nafis_g9' ? 'nafis_g9_all' : `${initialTrack ?? 'qudurat'}_all`
@@ -286,13 +344,13 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
     setSeenPrompts(loadSeenPrompts(track, examLang));
   }, [track, examLang]);
 
-  // Sync instant 50,000,000-question bank cursor per (track, focus/domain)
+  // Sync instant 50,000,000-question bank cursor per (track, focus/domain/topic)
   useEffect(() => {
     if (track === 'qudurat' || track === 'nafis_g9') {
-      const k = track === 'nafis_g9' ? `nafis_g9_${nafisDomain}` : `${track}_${focus}`;
+      const k = track === 'nafis_g9' ? `nafis_g9_${nafisDomain}` : `qudurat_${quduratTopic}`;
       setBankState(loadBankCursor(k));
     }
-  }, [track, focus, nafisDomain]);
+  }, [track, focus, nafisDomain, quduratTopic]);
 
   // Ensure focus stays valid when switching between Nafis & Qudurat
   const handleSelectTrack = (nextTrack: NafisQuduratTrack) => {
@@ -338,12 +396,51 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
       // ignore storage errors
     }
 
+    // Record missed/skipped questions into the Persistent Mistake Notebook
+    // If in Retest Mode, remove any mistake that was just answered correctly!
+    setMistakes((prev) => {
+      const map = new Map<string, MistakeEntry>();
+      for (const m of prev) map.set(m.key, m);
+
+      for (const q of questions) {
+        const picked = selectedMap[q.id];
+        const mKey = `${q.track}:${q.id}:${normalizeFingerprint(q.prompt).slice(0, 48)}`;
+        if (picked === q.correctIndex) {
+          if (isRetestMode) map.delete(mKey);
+        } else {
+          map.set(mKey, {
+            key: mKey,
+            id: q.id,
+            track: q.track,
+            skillTag: q.skillTag || q.section,
+            section: q.section,
+            prompt: q.prompt,
+            passage: q.passage,
+            comparisonA: q.comparisonA,
+            comparisonB: q.comparisonB,
+            options: [...q.options] as [string, string, string, string],
+            userPick: picked === undefined ? null : picked,
+            correctIndex: q.correctIndex,
+            explanation: q.explanation,
+            shortcut: q.shortcut,
+            timestamp: Date.now(),
+          });
+        }
+      }
+      const next = Array.from(map.values())
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, MAX_MISTAKES);
+      saveMistakes(next);
+      return next;
+    });
+
     onRecordHistory(
       isExamRtl ? 'امتحان نافس والقدرات' : 'Nafis & Qudurat AI Exam',
       `${isExamRtl ? currentTrackMeta.labelAr : currentTrackMeta.labelEn} · ${questions.length}`,
       `${score}/${questions.length} (${accuracy}%)`
     );
 
+    setIsRetestMode(false);
     setReviewFilter('all');
     setPhase('summary');
   };
@@ -532,12 +629,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
 
     const batch =
       track === 'qudurat'
-        ? drawQuduratBatch(
-            startCursor,
-            activeSalt,
-            safeCount,
-            focus === 'quant' || focus === 'verbal' ? focus : 'all'
-          )
+        ? drawQuduratBatch(startCursor, activeSalt, safeCount, quduratTopic)
         : drawNafisG9Batch(startCursor, activeSalt, safeCount, nafisDomain);
 
     if (!useJump) {
@@ -552,6 +644,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
     }
 
     submitLockRef.current = false;
+    setIsRetestMode(false);
     setQuestions(batch.questions);
     setCurrentIdx(0);
     setSelectedMap({});
@@ -560,6 +653,70 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
     setTotalDurationSec(durationSec);
     setTimeLeftSec(durationSec);
     setTimeUsedSec(0);
+    setPhase('running');
+  };
+
+  const filteredMistakes = useMemo(() => {
+    return mistakes.filter((m) => {
+      if (mistakeTrackFilter === 'qudurat' && m.track !== 'qudurat') return false;
+      if (mistakeTrackFilter === 'nafis' && m.track === 'qudurat') return false;
+      if (mistakeSkillFilter !== 'all' && m.skillTag !== mistakeSkillFilter) return false;
+      return true;
+    });
+  }, [mistakes, mistakeSkillFilter, mistakeTrackFilter]);
+
+  const mistakeSkills = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of mistakes) {
+      if (mistakeTrackFilter === 'qudurat' && m.track !== 'qudurat') continue;
+      if (mistakeTrackFilter === 'nafis' && m.track === 'qudurat') continue;
+      set.add(m.skillTag);
+    }
+    return Array.from(set);
+  }, [mistakes, mistakeTrackFilter]);
+
+  const deleteMistake = (mKey: string) => {
+    setMistakes((prev) => {
+      const next = prev.filter((m) => m.key !== mKey);
+      saveMistakes(next);
+      return next;
+    });
+  };
+
+  const clearAllMistakes = () => {
+    setMistakes([]);
+    saveMistakes([]);
+  };
+
+  const startRetestFromMistakes = () => {
+    const pool = filteredMistakes.slice(0, 30);
+    if (pool.length === 0) return;
+    const retestQs: GeneratedExamQuestion[] = pool.map((m) => ({
+      id: m.id,
+      track: m.track,
+      section: m.section,
+      skillTag: m.skillTag,
+      difficulty: 'medium',
+      prompt: m.prompt,
+      passage: m.passage,
+      comparisonA: m.comparisonA,
+      comparisonB: m.comparisonB,
+      options: m.options,
+      correctIndex: m.correctIndex,
+      explanation: m.explanation,
+      shortcut: m.shortcut,
+    }));
+    submitLockRef.current = false;
+    setIsRetestMode(true);
+    setQuestions(retestQs);
+    setCurrentIdx(0);
+    setSelectedMap({});
+    setFlaggedMap({});
+    const durSec = Math.max(5, pool.length * 1.5) * 60;
+    setTotalDurationSec(Math.round(durSec));
+    setTimeLeftSec(Math.round(durSec));
+    setTimeUsedSec(0);
+    setShowMistakesPanel(false);
     setPhase('running');
   };
 
@@ -655,7 +812,55 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowCoach((s) => !s)}
+                  onClick={() => {
+                    setShowMistakesPanel((s) => !s);
+                    setShowSmartTools(false);
+                    setShowCoach(false);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                    showMistakesPanel
+                      ? 'border-rose-600 bg-rose-600 text-white'
+                      : 'border-rose-400/50 bg-rose-50 dark:bg-rose-950/35 text-rose-700 dark:text-rose-300 hover:bg-rose-100'
+                  }`}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>
+                    {uiAr
+                      ? `أين أخطأت؟ (${mistakes.length})`
+                      : `My Mistakes (${mistakes.length})`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSmartTools((s) => !s);
+                    setShowMistakesPanel(false);
+                    setShowCoach(false);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                    showSmartTools
+                      ? 'border-violet-600 bg-violet-600 text-white'
+                      : 'border-violet-400/50 bg-violet-50 dark:bg-violet-950/35 text-violet-700 dark:text-violet-300 hover:bg-violet-100'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>
+                    {uiAr
+                      ? track === 'qudurat'
+                        ? 'أدوات القدرات الذكية (8)'
+                        : 'أدوات نافس الذكية (8)'
+                      : 'Smart AI Tools (8)'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCoach((s) => !s);
+                    setShowSmartTools(false);
+                    setShowMistakesPanel(false);
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
                     showCoach
                       ? 'border-emerald-600 bg-emerald-600 text-white'
@@ -692,6 +897,175 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                 )}
               </div>
             </div>
+
+            {showMistakesPanel && (
+              <div className="mb-6 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 text-rose-600" />
+                      <span>{uiAr ? 'سجل الأخطاء (أين أخطأت؟)' : 'Persistent Mistake Notebook'}</span>
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                      {uiAr
+                        ? 'يُحفظ هنا كل سؤال تخطئ فيه أو تتركه فارغاً في نافس والقدرات مع إجابتك والصواب والشرح. وعند إعادة اختباره وحلّه صحيحاً يُحذف تلقائياً.'
+                        : 'Every missed or skipped question is saved here with explanation and shortcut. Answering it right during retest removes it automatically.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {filteredMistakes.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={startRetestFromMistakes}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 text-xs font-bold text-white hover:bg-rose-700"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>
+                          {uiAr
+                            ? `إعادة اختبار أخطائي (${Math.min(30, filteredMistakes.length)})`
+                            : `Retest Mistakes (${Math.min(30, filteredMistakes.length)})`}
+                        </span>
+                      </button>
+                    )}
+                    {mistakes.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={clearAllMistakes}
+                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-rose-400 hover:text-rose-600"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>{uiAr ? 'مسح الكل' : 'Clear All'}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Filters */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {(
+                    [
+                      { id: 'all', ar: `الكل (${mistakes.length})`, en: `All (${mistakes.length})` },
+                      {
+                        id: 'qudurat',
+                        ar: `القدرات (${mistakes.filter((m) => m.track === 'qudurat').length})`,
+                        en: `Qudurat (${mistakes.filter((m) => m.track === 'qudurat').length})`,
+                      },
+                      {
+                        id: 'nafis',
+                        ar: `نافس (${mistakes.filter((m) => m.track !== 'qudurat').length})`,
+                        en: `Nafis (${mistakes.filter((m) => m.track !== 'qudurat').length})`,
+                      },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        setMistakeTrackFilter(f.id);
+                        setMistakeSkillFilter('all');
+                      }}
+                      className={`h-8 rounded-lg border px-2.5 text-xs font-semibold ${
+                        mistakeTrackFilter === f.id
+                          ? 'border-rose-600 bg-rose-600 text-white'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {uiAr ? f.ar : f.en}
+                    </button>
+                  ))}
+
+                  {mistakeSkills.length > 0 && (
+                    <select
+                      value={mistakeSkillFilter}
+                      onChange={(e) => setMistakeSkillFilter(e.target.value)}
+                      className="h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                    >
+                      <option value="all">{uiAr ? 'جميع المهارات' : 'All Skills'}</option>
+                      {mistakeSkills.map((sk) => (
+                        <option key={sk} value={sk}>
+                          {sk}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                {filteredMistakes.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-rose-200 dark:border-rose-800 bg-white/70 dark:bg-slate-900/50 p-6 text-center text-xs sm:text-sm text-slate-500">
+                    {uiAr
+                      ? 'لا توجد أخطاء مسجلة حالياً في هذا القسم! ابدأ اختباراً وسيتم تسجيل أي خطأ هنا تلقائياً لتراجعه.'
+                      : 'No saved mistakes in this filter yet! Complete an exam to track missed questions here.'}
+                  </div>
+                ) : (
+                  <div className="max-h-[420px] overflow-y-auto space-y-2.5 pe-1">
+                    {filteredMistakes.slice(0, 40).map((m) => (
+                      <div
+                        key={m.key}
+                        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-3.5 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono font-bold text-slate-500">{m.id}</span>
+                            <span className="rounded border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 font-semibold text-rose-700 dark:text-rose-300">
+                              {m.track === 'qudurat' ? 'القدرات' : 'نافس'} · {m.skillTag}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => deleteMistake(m.key)}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>{uiAr ? 'أتقنته (حذف)' : 'Mastered'}</span>
+                          </button>
+                        </div>
+                        {m.passage && (
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">{m.passage}</p>
+                        )}
+                        <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-relaxed">
+                          {m.prompt}
+                        </p>
+                        {m.comparisonA && m.comparisonB && (
+                          <div className="text-xs text-slate-600 dark:text-slate-300">
+                            الأولى: <strong>{m.comparisonA}</strong> | الثانية: <strong>{m.comparisonB}</strong>
+                          </div>
+                        )}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                          <div className="rounded-lg bg-rose-50/70 dark:bg-rose-950/30 px-2.5 py-1.5 text-rose-800 dark:text-rose-200">
+                            <strong>{uiAr ? 'اختيارك: ' : 'Yours: '}</strong>
+                            {m.userPick === null ? (uiAr ? 'لم يُجب' : 'Skipped') : m.options[m.userPick]}
+                          </div>
+                          <div className="rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 px-2.5 py-1.5 text-emerald-800 dark:text-emerald-200">
+                            <strong>{uiAr ? 'الصواب: ' : 'Correct: '}</strong>
+                            {m.options[m.correctIndex]}
+                          </div>
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          <strong>{uiAr ? 'الشرح: ' : 'Why: '}</strong>
+                          {m.explanation}
+                        </p>
+                        {m.shortcut && (
+                          <div className="flex items-start gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                            <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <span>{m.shortcut}</span>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {showSmartTools && (
+              <div className="mb-6">
+                <SmartEvaluatorsPanel
+                  subject={track === 'qudurat' ? 'qudurat' : 'nafis'}
+                  lang={lang}
+                  onRecordHistory={onRecordHistory}
+                />
+              </div>
+            )}
 
             {showCoach && (
               <div className="mb-6">
@@ -1026,6 +1400,40 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                     />
                   </div>
                 </div>
+
+                {track === 'qudurat' && (
+                  <div className="space-y-1.5 pt-1 border-t border-emerald-200/60 dark:border-emerald-900/60">
+                    <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                      {uiAr
+                        ? 'اختبر نفسك في أي موضوع محدد بالقدرات (10 كمي + 6 لفظي، أو شامل):'
+                        : 'Target a specific Qudurat topic (10 Quant + 6 Verbal, or All):'}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {QUDURAT_TOPIC_LABELS.map((tp) => {
+                        const active = quduratTopic === tp.id;
+                        return (
+                          <button
+                            key={tp.id}
+                            type="button"
+                            onClick={() => {
+                              setQuduratTopic(tp.id);
+                              if (tp.section === 'quant' || tp.section === 'verbal' || tp.section === 'all') {
+                                setFocus(tp.section);
+                              }
+                            }}
+                            className={`h-8 rounded-lg border px-2.5 text-[11px] sm:text-xs font-semibold transition-colors ${
+                              active
+                                ? 'border-emerald-700 bg-emerald-700 text-white'
+                                : 'border-emerald-300/80 dark:border-emerald-800 bg-white/80 dark:bg-slate-900/70 text-emerald-900 dark:text-emerald-200 hover:border-emerald-500'
+                            }`}
+                          >
+                            {uiAr ? tp.ar : tp.en}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {track === 'nafis_g9' && (
                   <div className="space-y-1.5 pt-1 border-t border-emerald-200/60 dark:border-emerald-900/60">

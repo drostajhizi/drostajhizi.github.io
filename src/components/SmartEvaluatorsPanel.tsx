@@ -21,6 +21,12 @@ import {
   type SmartEvaluatorTool,
   type SmartScienceBranch,
 } from '../data/smartEvaluators25';
+import { SMART_EVALUATORS_50 } from '../data/smartEvaluators50';
+
+const ALL_SMART_EVALUATORS: SmartEvaluatorTool[] = [
+  ...SMART_EVALUATORS_25,
+  ...SMART_EVALUATORS_50,
+];
 
 interface SmartEvaluatorsPanelProps {
   subject: SmartEvaluatorSubject;
@@ -102,17 +108,20 @@ export const SmartEvaluatorsPanel: React.FC<SmartEvaluatorsPanelProps> = ({
 
   const counts = useMemo(
     () => ({
-      all: SMART_EVALUATORS_25.length,
-      arabic: SMART_EVALUATORS_25.filter((t) => t.subject === 'arabic').length,
-      science: SMART_EVALUATORS_25.filter((t) => t.subject === 'science').length,
-      english: SMART_EVALUATORS_25.filter((t) => t.subject === 'english').length,
+      all: ALL_SMART_EVALUATORS.length,
+      arabic: ALL_SMART_EVALUATORS.filter((t) => t.subject === 'arabic').length,
+      science: ALL_SMART_EVALUATORS.filter((t) => t.subject === 'science').length,
+      english: ALL_SMART_EVALUATORS.filter((t) => t.subject === 'english').length,
+      math: ALL_SMART_EVALUATORS.filter((t) => t.subject === 'math').length,
+      nafis: ALL_SMART_EVALUATORS.filter((t) => t.subject === 'nafis').length,
+      qudurat: ALL_SMART_EVALUATORS.filter((t) => t.subject === 'qudurat').length,
     }),
     []
   );
 
   const visibleTools = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return SMART_EVALUATORS_25.filter((tool) => {
+    return ALL_SMART_EVALUATORS.filter((tool) => {
       if (scope !== 'all' && tool.subject !== scope) return false;
       if (scope === 'science' && branchFilter !== 'all' && tool.branch !== branchFilter) return false;
       if (!q) return true;
@@ -128,7 +137,7 @@ export const SmartEvaluatorsPanel: React.FC<SmartEvaluatorsPanelProps> = ({
   }, [branchFilter, query, scope]);
 
   const activeTool: SmartEvaluatorTool | null = useMemo(
-    () => SMART_EVALUATORS_25.find((t) => t.id === activeToolId) ?? null,
+    () => ALL_SMART_EVALUATORS.find((t) => t.id === activeToolId) ?? null,
     [activeToolId]
   );
 
@@ -293,7 +302,11 @@ export const SmartEvaluatorsPanel: React.FC<SmartEvaluatorsPanelProps> = ({
                 className="inline-flex h-8 items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-sky-400 hover:underline"
               >
                 <BackIcon className="h-3.5 w-3.5" />
-                <span>{isAr ? 'العودة إلى قائمة الأدوات الذكية (25)' : 'Back to Smart Evaluators (25)'}</span>
+                <span>
+                  {isAr
+                    ? `العودة إلى قائمة الأدوات الذكية (${counts.all})`
+                    : `Back to Smart Evaluators (${counts.all})`}
+                </span>
               </button>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
@@ -579,13 +592,13 @@ export const SmartEvaluatorsPanel: React.FC<SmartEvaluatorsPanelProps> = ({
           <div className="space-y-1">
             <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
               {isAr
-                ? 'أدوات التقييم والتصحيح الذكية (25 ميزة بالذكاء الاصطناعي)'
-                : 'Smart AI Evaluators & Checkers (25 Features)'}
+                ? `أدوات التقييم والتصحيح الذكية (${counts.all} ميزة بالذكاء الاصطناعي)`
+                : `Smart AI Evaluators & Checkers (${counts.all} Features)`}
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
               {isAr
-                ? 'اختر أي أداة ذكية للتصحيح الفوري، التقييم من 100، موازنة المعادلات، أو التحليل خطوة بخطوة في لغتي والعلوم والإنجليزية.'
-                : 'Pick any AI evaluator to grade, proofread, balance equations, or analyze step by step across Arabic, Science, and English.'}
+                ? 'اختر أي أداة ذكية للتصحيح الفوري، التقييم من 100، موازنة المعادلات، أو التحليل والتدريب في لغتي والعلوم والإنجليزية والرياضيات ونافس والقدرات.'
+                : 'Pick any AI evaluator to grade, proofread, balance equations, or coach step by step across Arabic, Science, English, Math, Nafis, and Qudurat.'}
             </p>
           </div>
           {onOpenArabicCoreEval && (
@@ -608,6 +621,9 @@ export const SmartEvaluatorsPanel: React.FC<SmartEvaluatorsPanelProps> = ({
               { id: 'arabic', ar: `لغتي (${counts.arabic})`, en: `Arabic (${counts.arabic})` },
               { id: 'science', ar: `العلوم (${counts.science})`, en: `Science (${counts.science})` },
               { id: 'english', ar: `الإنجليزية (${counts.english})`, en: `English (${counts.english})` },
+              { id: 'math', ar: `الرياضيات (${counts.math})`, en: `Math (${counts.math})` },
+              { id: 'nafis', ar: `نافس (${counts.nafis})`, en: `Nafis (${counts.nafis})` },
+              { id: 'qudurat', ar: `القدرات (${counts.qudurat})`, en: `Qudurat (${counts.qudurat})` },
             ] as const
           ).map((s) => (
             <button
@@ -665,8 +681,8 @@ export const SmartEvaluatorsPanel: React.FC<SmartEvaluatorsPanelProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               isAr
-                ? 'ابحث في الـ 25 أداة (مثال: إملاء، معادلات، فيزياء، وراثة، Grammar، ترجمة)...'
-                : 'Search 25 evaluators (e.g., spelling, balancer, genetics, grammar, email)...'
+                ? `ابحث في الـ ${counts.all} أداة (مثال: إملاء، تشكيل، معادلات، توفل، تفاضل، نافس، قدرات)...`
+                : `Search ${counts.all} evaluators (e.g., spelling, TOEFL, calculus, Nafis, Qudurat)...`
             }
             className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 ps-10 pe-4 text-sm text-slate-900 dark:text-slate-100 focus:border-sky-500 focus:outline-none"
           />
@@ -681,7 +697,13 @@ export const SmartEvaluatorsPanel: React.FC<SmartEvaluatorsPanelProps> = ({
               ? 'text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30'
               : tool.subject === 'science'
                 ? 'text-cyan-700 dark:text-cyan-400 border-cyan-200 dark:border-cyan-900/60 bg-cyan-50/70 dark:bg-cyan-950/30'
-                : 'text-teal-700 dark:text-teal-400 border-teal-200 dark:border-teal-900/60 bg-teal-50/70 dark:bg-teal-950/30';
+                : tool.subject === 'math'
+                  ? 'text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/30'
+                  : tool.subject === 'nafis'
+                    ? 'text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-900/60 bg-violet-50/70 dark:bg-violet-950/30'
+                    : tool.subject === 'qudurat'
+                      ? 'text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30'
+                      : 'text-teal-700 dark:text-teal-400 border-teal-200 dark:border-teal-900/60 bg-teal-50/70 dark:bg-teal-950/30';
           return (
             <button
               key={tool.id}

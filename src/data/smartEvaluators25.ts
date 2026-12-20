@@ -1,4 +1,4 @@
-export type SmartEvaluatorSubject = 'arabic' | 'science' | 'english';
+export type SmartEvaluatorSubject = 'arabic' | 'science' | 'english' | 'math' | 'nafis' | 'qudurat';
 export type SmartScienceBranch = 'physics' | 'chemistry' | 'biology' | 'earth';
 
 export interface SmartEvaluatorTool {

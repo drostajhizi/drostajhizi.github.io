@@ -47,6 +47,8 @@ import { SubjectAiTutor, type AiSubjectId } from './SubjectAiTutor';
 import { ArabicEvaluatorPanel, type ArabicEvalMode } from './ArabicEvaluatorPanel';
 import { SmartEvaluatorsPanel } from './SmartEvaluatorsPanel';
 import { TopicQuizPanel } from './TopicQuizPanel';
+import { EnglishChallengePanel } from './EnglishChallengePanel';
+import { ToeflVocabPanel } from './ToeflVocabPanel';
 import type { ScienceBranchId } from './HomePortalModule';
 
 export type WorkspaceSubject = 'arabic' | 'english' | 'science' | 'math';
@@ -65,6 +67,7 @@ type InnerTab =
   | 'tools'
   | 'evaluator'
   | 'smart-eval'
+  | 'en-challenge'
   | 'quiz'
   | 'guide'
   | 'irab'
@@ -579,13 +582,21 @@ export const SubjectWorkspaceModule: React.FC<SubjectWorkspaceModuleProps> = ({
 
           {subject === 'english' && (
             <>
+              <button
+                type="button"
+                onClick={() => setTab('en-challenge')}
+                className={tabBtnCls(tab === 'en-challenge', true)}
+              >
+                <PenTool className="h-3.5 w-3.5" />
+                <span>{isAr ? 'اختبار الكتابة والقواعد' : 'Writing & Grammar Exam'}</span>
+              </button>
               <button type="button" onClick={() => setTab('guide')} className={tabBtnCls(tab === 'guide')}>
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>Grammar</span>
               </button>
               <button type="button" onClick={() => setTab('vocab')} className={tabBtnCls(tab === 'vocab')}>
                 <Type className="h-3.5 w-3.5" />
-                <span>Vocabulary</span>
+                <span>{isAr ? 'كلمات توفل (50,000)' : 'TOEFL Vocab (50k)'}</span>
               </button>
               <button type="button" onClick={() => setTab('frames')} className={tabBtnCls(tab === 'frames')}>
                 <PenTool className="h-3.5 w-3.5" />
@@ -608,28 +619,30 @@ export const SubjectWorkspaceModule: React.FC<SubjectWorkspaceModuleProps> = ({
             </button>
           )}
 
-          {subject !== 'math' && (
-            <button
-              type="button"
-              onClick={() => setTab('smart-eval')}
-              className={tabBtnCls(tab === 'smart-eval', true)}
-            >
-              <Wand2 className="h-3.5 w-3.5" />
-              <span>
-                {subject === 'arabic'
+          <button
+            type="button"
+            onClick={() => setTab('smart-eval')}
+            className={tabBtnCls(tab === 'smart-eval', true)}
+          >
+            <Wand2 className="h-3.5 w-3.5" />
+            <span>
+              {subject === 'arabic'
+                ? isAr
+                  ? 'أدوات التقييم الذكية (16)'
+                  : 'Smart AI Evaluators (16)'
+                : subject === 'science'
                   ? isAr
-                    ? 'أدوات التقييم الذكية (8)'
-                    : 'Smart AI Evaluators (8)'
-                  : subject === 'science'
+                    ? 'أدوات التقييم الذكية (18)'
+                    : 'Smart AI Evaluators (18)'
+                  : subject === 'english'
                     ? isAr
-                      ? 'أدوات التقييم الذكية (9)'
-                      : 'Smart AI Evaluators (9)'
+                      ? 'أدوات التقييم الذكية (17)'
+                      : 'Smart AI Evaluators (17)'
                     : isAr
                       ? 'أدوات التقييم الذكية (8)'
                       : 'Smart AI Evaluators (8)'}
-              </span>
-            </button>
-          )}
+            </span>
+          </button>
 
           <button type="button" onClick={() => setTab('quiz')} className={tabBtnCls(tab === 'quiz', true)}>
             <ClipboardCheck className="h-3.5 w-3.5" />
@@ -928,8 +941,13 @@ export const SubjectWorkspaceModule: React.FC<SubjectWorkspaceModuleProps> = ({
         />
       )}
 
-      {/* SMART AI EVALUATORS (25 FEATURES: Arabic 8 · Science 9 · English 8) */}
-      {tab === 'smart-eval' && subject !== 'math' && (
+      {/* ENGLISH TAB: ESSAY WRITING & GRAMMAR SENTENCE CHALLENGE EXAM */}
+      {tab === 'en-challenge' && subject === 'english' && (
+        <EnglishChallengePanel lang={lang} onRecordHistory={onRecordHistory} />
+      )}
+
+      {/* SMART AI EVALUATORS (75 TOTAL: Arabic 16 · Science 18 · English 17 · Math 8 · Nafis 8 · Qudurat 8) */}
+      {tab === 'smart-eval' && (
         <SmartEvaluatorsPanel
           subject={subject}
           scienceBranch={subject === 'science' ? scienceBranch : undefined}
@@ -1152,19 +1170,25 @@ export const SubjectWorkspaceModule: React.FC<SubjectWorkspaceModuleProps> = ({
         </div>
       )}
 
-      {/* ENGLISH TAB: VOCABULARY */}
+      {/* ENGLISH TAB: 50,000 TOEFL VOCABULARY BANK + CORE PACKS */}
       {tab === 'vocab' && subject === 'english' && (
-        <div className="space-y-4">
-          <div className="relative">
-            <Search className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              value={vocabQuery}
-              onChange={(e) => setVocabQuery(e.target.value)}
-              placeholder={isAr ? 'ابحث عن كلمة إنجليزية أو معناها...' : 'Search vocabulary or meaning...'}
-              className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] ps-10 pe-4 text-sm text-slate-900 dark:text-slate-100 focus:border-sky-500 focus:outline-none"
-            />
-          </div>
+        <div className="space-y-6">
+          <ToeflVocabPanel lang={lang} />
+
+          <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+              {isAr ? 'باقات المفردات الأساسية المصنفة' : 'Categorized Core Vocabulary Packs'}
+            </h3>
+            <div className="relative">
+              <Search className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                value={vocabQuery}
+                onChange={(e) => setVocabQuery(e.target.value)}
+                placeholder={isAr ? 'ابحث في الباقات الأساسية...' : 'Search core vocabulary packs...'}
+                className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] ps-10 pe-4 text-sm text-slate-900 dark:text-slate-100 focus:border-sky-500 focus:outline-none"
+              />
+            </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             {filteredVocabPacks.map((pack) => (
@@ -1197,6 +1221,7 @@ export const SubjectWorkspaceModule: React.FC<SubjectWorkspaceModuleProps> = ({
                 </div>
               </section>
             ))}
+          </div>
           </div>
         </div>
       )}

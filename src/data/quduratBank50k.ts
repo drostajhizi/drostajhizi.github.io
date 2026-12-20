@@ -703,8 +703,13 @@ const NAMES = [
 ];
 const SHOP_ITEMS = ['سلعة', 'حقيبة', 'جهاز لوحي', 'ساعة ذكية', 'طاولة مكتب', 'مجموعة كتب', 'دراجة هوائية', 'آلة حاسبة علمية'];
 
-function buildQuduratQuant(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const kind = idx % 20;
+function buildQuduratQuant(
+  idx: number,
+  qId: string,
+  rng: () => number,
+  forceKind?: number
+): GeneratedExamQuestion {
+  const kind = forceKind !== undefined ? ((forceKind % 20) + 20) % 20 : idx % 20;
 
   if (kind === 0) {
     // Percentages & discount
@@ -1544,8 +1549,13 @@ function buildQuduratQuant(idx: number, qId: string, rng: () => number): Generat
   };
 }
 
-function buildQuduratVerbal(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const kind = idx % 6;
+function buildQuduratVerbal(
+  idx: number,
+  qId: string,
+  rng: () => number,
+  forceKind?: number
+): GeneratedExamQuestion {
+  const kind = forceKind !== undefined ? ((forceKind % 6) + 6) % 6 : idx % 6;
 
   if (kind === 0) {
     // Verbal Analogy
@@ -1673,19 +1683,96 @@ function buildQuduratVerbal(idx: number, qId: string, rng: () => number): Genera
   };
 }
 
+export type QuduratTopicFilter =
+  | 'all'
+  | 'quant'
+  | 'verbal'
+  | 'q_percent'
+  | 'q_compare'
+  | 'q_speed'
+  | 'q_algebra'
+  | 'q_geometry'
+  | 'q_stats'
+  | 'q_sequences'
+  | 'q_ratio'
+  | 'q_exponents'
+  | 'q_clock_days'
+  | 'v_analogy'
+  | 'v_completion'
+  | 'v_context_error'
+  | 'v_odd'
+  | 'v_reading'
+  | 'v_vocab';
+
+export const QUDURAT_TOPIC_LABELS: ReadonlyArray<{ id: QuduratTopicFilter; ar: string; en: string; section: 'all' | 'quant' | 'verbal' }> = [
+  { id: 'all', ar: 'شامل (الكل)', en: 'All Topics', section: 'all' },
+  { id: 'quant', ar: 'الكمي (الكل)', en: 'All Quant', section: 'quant' },
+  { id: 'verbal', ar: 'اللفظي (الكل)', en: 'All Verbal', section: 'verbal' },
+  { id: 'q_percent', ar: 'النسب والزكاة والربح', en: 'Percentages & Zakat', section: 'quant' },
+  { id: 'q_compare', ar: 'المقارنة الكمية', en: 'Quant Comparison', section: 'quant' },
+  { id: 'q_speed', ar: 'السرعة والعمل المشترك', en: 'Speed & Work Rate', section: 'quant' },
+  { id: 'q_algebra', ar: 'المعادلات والمتطابقات', en: 'Algebra & Identities', section: 'quant' },
+  { id: 'q_geometry', ar: 'الهندسة والدائرة والإحداثيات', en: 'Geometry & Circles', section: 'quant' },
+  { id: 'q_stats', ar: 'المتوسط والاحتمال والتوافيق', en: 'Average & Probability', section: 'quant' },
+  { id: 'q_sequences', ar: 'المتتابعات ومجموع الأعداد', en: 'Sequences & Sums', section: 'quant' },
+  { id: 'q_ratio', ar: 'التناسب والأعمار والكسور', en: 'Ratios, Ages & Fractions', section: 'quant' },
+  { id: 'q_exponents', ar: 'الأسس والجذور', en: 'Exponents & Roots', section: 'quant' },
+  { id: 'q_clock_days', ar: 'زوايا الساعة والأيام', en: 'Clock & Day Cycles', section: 'quant' },
+  { id: 'v_analogy', ar: 'التناظر اللفظي', en: 'Verbal Analogy', section: 'verbal' },
+  { id: 'v_completion', ar: 'إكمال الجمل', en: 'Sentence Completion', section: 'verbal' },
+  { id: 'v_context_error', ar: 'الخطأ السياقي', en: 'Context Error', section: 'verbal' },
+  { id: 'v_odd', ar: 'المفردة الشاذة', en: 'Odd One Out', section: 'verbal' },
+  { id: 'v_reading', ar: 'استيعاب المقروء', en: 'Reading Comp.', section: 'verbal' },
+  { id: 'v_vocab', ar: 'المفردات والمتضادات', en: 'Synonyms & Antonyms', section: 'verbal' },
+];
+
+const QUDURAT_QUANT_TOPIC_KINDS: Partial<Record<QuduratTopicFilter, number[]>> = {
+  q_percent: [0, 16],
+  q_compare: [1],
+  q_speed: [2, 3],
+  q_algebra: [4, 5],
+  q_geometry: [6, 12, 17],
+  q_stats: [7, 11, 13],
+  q_sequences: [8],
+  q_ratio: [9, 10, 15, 19],
+  q_exponents: [14],
+  q_clock_days: [18],
+};
+
+const QUDURAT_VERBAL_TOPIC_KIND: Partial<Record<QuduratTopicFilter, number>> = {
+  v_analogy: 0,
+  v_completion: 1,
+  v_context_error: 2,
+  v_odd: 3,
+  v_reading: 4,
+  v_vocab: 5,
+};
+
 /** Generates a single deterministic Qudurat question for index 0..49,999,999. */
 export function getQuduratQuestionByIndex(
   indexZeroBased: number,
-  focus: 'all' | 'quant' | 'verbal' = 'all'
+  focus: QuduratTopicFilter = 'all'
 ): GeneratedExamQuestion {
   const safeIdx = ((Math.trunc(indexZeroBased) % BANK_TOTAL_PER_TRACK) + BANK_TOTAL_PER_TRACK) % BANK_TOTAL_PER_TRACK;
   const qId = formatQId('Q', safeIdx);
   const rng = makeRng(safeIdx + 104729);
+  const half = Math.floor(safeIdx / 2);
+
+  if (focus in QUDURAT_QUANT_TOPIC_KINDS) {
+    const kinds = QUDURAT_QUANT_TOPIC_KINDS[focus]!;
+    const pickedKind = kinds[safeIdx % kinds.length];
+    return buildQuduratQuant(half, qId, rng, pickedKind);
+  }
+  if (focus in QUDURAT_VERBAL_TOPIC_KIND) {
+    const pickedKind = QUDURAT_VERBAL_TOPIC_KIND[focus]!;
+    return buildQuduratVerbal(half, qId, rng, pickedKind);
+  }
+
   const useQuant =
     focus === 'quant' ? true : focus === 'verbal' ? false : safeIdx % 2 === 0;
   return useQuant
-    ? buildQuduratQuant(Math.floor(safeIdx / 2), qId, rng)
-    : buildQuduratVerbal(Math.floor(safeIdx / 2), qId, rng);
+    ? buildQuduratQuant(half, qId, rng)
+    : buildQuduratVerbal(half, qId, rng);
 }
 
 /** Generates a batch of unique unseen Qudurat questions starting from cursor. */
@@ -1693,14 +1780,14 @@ export function drawQuduratBatch(
   startCursor: number,
   salt: number,
   count: number,
-  focus: 'all' | 'quant' | 'verbal' = 'all'
+  focus: QuduratTopicFilter = 'all'
 ): { questions: GeneratedExamQuestion[]; nextCursor: number } {
   const safeCount = Math.max(1, Math.min(50, Math.round(count)));
   const questions: GeneratedExamQuestion[] = [];
   const seenPrompts = new Set<string>();
   let cursor = startCursor;
   let attempts = 0;
-  const maxAttempts = safeCount * 8;
+  const maxAttempts = safeCount * 10;
   while (questions.length < safeCount && attempts < maxAttempts) {
     attempts++;
     const permuted = permuteIndex(cursor, salt);

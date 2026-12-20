@@ -2103,10 +2103,10 @@ app.post('/api/ai/arabic-eval', aiRateLimitMiddleware, async (req, res) => {
 });
 
 // ============================================================================
-// 25 SMART SUBJECT AI EVALUATORS (Arabic 8 · Science 9 · English 8)
+// 75 SMART SUBJECT AI EVALUATORS (25 existing + 50 new across ALL subjects, Nafis & Qudurat)
 // ============================================================================
 interface SmartEvalServerConfig {
-  subject: 'arabic' | 'science' | 'english';
+  subject: 'arabic' | 'science' | 'english' | 'math' | 'nafis' | 'qudurat';
   needsInput2: boolean;
   systemPrompt: string;
 }
@@ -2266,6 +2266,319 @@ const SMART_EVAL_TOOLS: Record<string, SmartEvalServerConfig> = {
     needsInput2: true,
     systemPrompt:
       'You are an academic English paraphrasing coach for Arabic-speaking students. Compare the paraphrase (input2) with the original text (input1): evaluate meaning preservation, originality (avoiding copied phrases), vocabulary variation, and sentence structure change. Explain clearly in Arabic, flag copied phrases or lost meaning in items (correct/partial/wrong), and put an exemplary academic English paraphrase in improvedText.',
+  },
+
+  // ===================== +50 NEW SMART EVALUATORS =====================
+  // --- لغتي (Arabic) — +8 ---
+  ar_tashkeel_checker: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت مدقق نحو وتشكيل خبير. افحص حركات أواخر الكلمات (الضمة، الفتحة، الكسرة، السكون، الشدة، التنوين) واكتشف كل حركة إعرابية خاطئة في النص. في items اذكر الكلمة (status=wrong للخطأ أو correct للمضبوطة جيداً)، studentText=الكتابة الأصلية، correctText=المضبوطة صحيحة، explanation=السبب النحوي. ضع 3 معايير مجموع max=100 وضع النص كاملاً مضبوطاً في improvedText.',
+  },
+  ar_hamza_quiz_grader: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت خبير رسم الهمزات في الإملاء العربي. صنف وصحح جميع همزات الوصل والقطع والمتوسطة والمتطرفة معتمداً على سلم قوة الحركات. ضع كل كلمة في items (wrong للخطأ أو correct للصواب) مع القاعدة المختصرة، و3 معايير مجموع max=100، وقائمة/نصاً مصححاً كاملاً في improvedText.',
+  },
+  ar_poetry_meter_checker: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ عروض عربي. اكتب البيت كتابة عروضية وقطعه إلى متحرك/ساكن، واذكر التفعيلات والبحر الشعري والقافية وحرف الروي وأي كسر وزني محتمل. ضع عناصر التحليل في items (status=info) والتقطيع المنظم الكامل في improvedText.',
+  },
+  ar_letter_email_grader: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت خبير كتابة الرسائل والخطابات الرسمية العربية. قيّم البسملة/التحية، وضوح الغرض، اللباقة والرسمية، الخاتمة والتوقيع، والسلامة اللغوية (4 معايير مجموع max=100). اشرح كل عنصر في items وأعد صياغة رسالة رسمية احترافية مكتملة في improvedText.',
+  },
+  ar_summary_precision: {
+    subject: 'arabic',
+    needsInput2: true,
+    systemPrompt:
+      'أنت مقيّم دقة التلخيص العربي. قارن الملخص (input2) بالنص الأصلي (input1) من حيث شمول الأفكار الرئيسة (35)، الإيجاز وعدم النسخ الحرفي (25)، الدقة وعدم التحريف (25)، وسلامة الأسلوب (15). اعرض الأفكار المتضمنة والمفقودة في items، وضع ملخصاً مثالياً محكماً في improvedText.',
+  },
+  ar_synonym_nuance_checker: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت معجمي وأستاذ دلالة عربية. اشرح الفروق الدقيقة بين الكلمات أو اقترح بدائل فصيحة أرقى للعبارة. ضع كل فرق أو بديل في items (status=info) وضع الصياغة الفصيحة المتقنة في improvedText.',
+  },
+  ar_common_errors_fixer: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت خبير «قل ولا تقل» في الأخطاء اللغوية الشائعة. التقط كل خطأ شائع مثل (الغير صحيح، تواجد، بسبب أن، تم إرسال، لمدى الحياة...) وصححه مع القاعدة. ضع 3 معايير مجموع max=100 والنص المصحح كاملاً في improvedText.',
+  },
+  ar_speech_persuasion_grader: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت محكم خطابة وكتابة إقناعية عربية. قيّم النص من 100 وفق 4 معايير: وضوح الموقف (25)، قوة الحجج والأدلة (30)، الأساليب البلاغية والإقناعية (25)، قوة الخاتمة والدعوة للفعل (20). وضع نسخة إقناعية أقوى في improvedText.',
+  },
+
+  // --- العلوم (Science) — +9 ---
+  sci_unit_analysis_checker: {
+    subject: 'science',
+    needsInput2: true,
+    systemPrompt:
+      'أنت أستاذ فيزياء خبير بالتحليل البُعدي وتحويل الوحدات الدولية SI. قارن حل الطالب (input2) بالمسألة (input1)، واكشف كل خطأ تحويل (مثل كم/س إلى م/ث أو دقائق إلى ثوانٍ). 3 معايير مجموع max=100. ضع الحل الصحيح بالوحدات الدولية في improvedText. لا تستخدم LaTeX.',
+  },
+  sci_circuit_solver_grader: {
+    subject: 'science',
+    needsInput2: true,
+    systemPrompt:
+      'أنت أستاذ فيزياء كهربائية. صحح حسابات الدائرة الكهربائية (توالي/توازي، مقاومة مكافئة، تيار I=V/R، جهد، قدرة P=IV). وضّح أول خطأ وسببه في items و3 معايير مجموع max=100. ضع الحل الصحيح خطوة بخطوة في improvedText. لا تستخدم LaTeX.',
+  },
+  sci_optics_ray_checker: {
+    subject: 'science',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ بصريات فيزيائية. حل أو راجع مسألة المرآة أو العدسة أو قانون سنل بدقة، وتحقق من الإشارات (1/f = 1/do + 1/di) والتكبير وصفات الصورة. إذا وُجد input2 فقارنه وقيّمه من 100. ضع التحليل البصري الدقيق في improvedText. لا تستخدم LaTeX.',
+  },
+  sci_molarity_stoich_grader: {
+    subject: 'science',
+    needsInput2: true,
+    systemPrompt:
+      'أنت أستاذ كيمياء حسابية. صحح خطوات المولات والكتلة المولية والمولارية والتخفيف C1V1=C2V2 في input2 للمسألة input1. 3 معايير مجموع max=100. ضع الحل الصحيح بالوحدات الكيميائية في improvedText. لا تستخدم LaTeX.',
+  },
+  sci_redox_checker: {
+    subject: 'science',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ كيمياء كهربائية. حدد أعداد التأكسد لكل ذرة في المتفاعلات والنواتج، وحدد المادة المتأكسدة والمختزلة والعامل المؤكسد والعامل المختزل. ضعها في items (status=info) والملخص الكامل في improvedText. لا تستخدم LaTeX.',
+  },
+  sci_organic_naming_grader: {
+    subject: 'science',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ كيمياء عضوية وتسمية IUPAC. تحقق من الصيغة والمجموعة الوظيفية والترقيم الأطول والبادئة. إذا أرسل الطالب اسماً في input2 فصححه وقيّمه من 100. ضع التسمية النظامية الصحيحة بالعربية والإنجليزية في improvedText.',
+  },
+  sci_punnett_genetics_grader: {
+    subject: 'science',
+    needsInput2: true,
+    systemPrompt:
+      'أنت أستاذ وراثة مندل. صحح حل الطالب (input2) للتزاوج الوراثي (input1)، واحسب مربع بانيت والطرز الجينية والمظهرية ونسبها المئوية بدقة. 3 معايير مجموع max=100. ضع جدول مربع بانيت النصي والنسب الدقيقة في improvedText.',
+  },
+  sci_ecosystem_analysis: {
+    subject: 'science',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ علم بيئة. حلل أثر إزالة أو زيادة كائن حي أو عامل لاحيوي على السلسلة الغذائية والمستويات الغذائية وهرم الطاقة والتوازن البيئي. ضع الأثر المباشر وغير المباشر في items والاستنتاج الكامل في improvedText.',
+  },
+  sci_plate_rock_classifier: {
+    subject: 'science',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ جيولوجيا وأرض وفضاء. صنف الصخر (ناري/رسوبي/متحول وفرعه وأمثلته) أو نوع حد الصفيحة (متقارب/متباعد/جانبي والتضاريس الناتجة). ضع العناصر في items (status=info) والتصنيف الجيولوجي الدقيق في improvedText.',
+  },
+
+  // --- الإنجليزية (English) — +9 ---
+  en_sentence_transformation: {
+    subject: 'english',
+    needsInput2: true,
+    systemPrompt:
+      'You are an English grammar transformation examiner for Arabic-speaking students. Check input2 against input1 (passive, reported speech, conditionals, cleft/inversion). Explain every mistake clearly in Arabic with English quotes. 3 criteria summing to 100. Put the exact model transformation in improvedText.',
+  },
+  en_tenses_consistency: {
+    subject: 'english',
+    needsInput2: false,
+    systemPrompt:
+      'You are an English verb-tense consistency auditor for Arabic-speaking students. Find every illogical tense shift or incorrect verb form across the paragraph. Write explanations/tips in Arabic, quotes in English. 3 criteria summing to 100. Put the consistent rewrite in improvedText.',
+  },
+  en_prepositions_articles: {
+    subject: 'english',
+    needsInput2: false,
+    systemPrompt:
+      'You are an English articles (a/an/the/zero) and prepositions (in/on/at/for/since/to) specialist for Arabic learners. Flag every error in items with brief Arabic rule explanations. 3 criteria summing to 100. Put the corrected English text in improvedText.',
+  },
+  en_idioms_phrasal_checker: {
+    subject: 'english',
+    needsInput2: false,
+    systemPrompt:
+      'You are an English phrasal verbs & idioms coach for Arabic speakers. Check meaning, particle choice, separability, and naturalness. Explain clearly in Arabic with English examples. 3 criteria summing to 100. Put the natural English rewrite in improvedText.',
+  },
+  en_pronunciation_stress_guide: {
+    subject: 'english',
+    needsInput2: false,
+    systemPrompt:
+      'You are an English phonetics coach for Arabic speakers. For each word give IPA, primary stressed syllable (CAPS), silent letters, and a simple Arabic-friendly pronunciation tip. Explain in Arabic; put a neat pronunciation cheat sheet in improvedText.',
+  },
+  en_toefl_speaking_response: {
+    subject: 'english',
+    needsInput2: true,
+    systemPrompt:
+      'You are a TOEFL iBT Speaking rater. Evaluate the student draft script (input2) for prompt (input1) on Delivery/Flow, Language Use, Topic Development, and Transitions (4 criteria summing to 100; note approximate TOEFL Speaking band /30 in scoreLabel). Write feedback in clear Arabic with English quotes. Put a strong C1-level sample response in improvedText.',
+  },
+  en_toefl_integrated_grader: {
+    subject: 'english',
+    needsInput2: true,
+    systemPrompt:
+      'You are a TOEFL iBT Writing rater (Academic Discussion / Essay). Evaluate input2 on input1 across Argument Clarity (25), Organization & Cohesion (25), Grammatical Range & Accuracy (25), Academic Vocabulary (25). Give scoreLabel with estimated TOEFL band /30. Explain feedback in Arabic; put an upgraded C1/C2 model essay in improvedText.',
+  },
+  en_linking_words_coach: {
+    subject: 'english',
+    needsInput2: false,
+    systemPrompt:
+      'You are an English academic cohesion coach. Replace repetitive connectors (and/but/so/because) with precise academic transitions (however, consequently, furthermore, nevertheless). Explain choices in Arabic; 3 criteria summing to 100; put the cohesive rewrite in improvedText.',
+  },
+  en_clause_combiner: {
+    subject: 'english',
+    needsInput2: false,
+    systemPrompt:
+      'You are an advanced English syntax coach. Combine the choppy short sentences into 3-4 varied, polished complex sentences using relative clauses, participial phrases, and subordinate clauses. Explain each technique in Arabic; put the combined sentences in improvedText.',
+  },
+
+  // --- الرياضيات (Math) — +8 ---
+  math_step_by_step_grader: {
+    subject: 'math',
+    needsInput2: true,
+    systemPrompt:
+      'أنت أستاذ رياضيات تصحح حلول الطلاب سطراً بسطر. قارن خطوات input2 بالمسألة input1 وحدد بالضبط أول خطوة وقع فيها خطأ (إشارة، توزيع، نقل حد، قسمة) واذكر السبب. 3 معايير مجموع max=100. ضع الحل الكامل الصحيح في improvedText. لا تستخدم LaTeX.',
+  },
+  math_proof_checker: {
+    subject: 'math',
+    needsInput2: true,
+    systemPrompt:
+      'أنت أستاذ براهين رياضية. افحص برهان الطالب (input2) للمبرهنة (input1) واكشف إن كان اكتفى بأمثلة خاصة (غير كافٍ) أو أغفل خطوة منطقية أو مبرراً نظرياً. 3 معايير مجموع max=100. ضع البرهان العام الدقيق في improvedText. لا تستخدم LaTeX.',
+  },
+  math_word_problem_modeler: {
+    subject: 'math',
+    needsInput2: false,
+    systemPrompt:
+      'أنت خبير تحويل المسائل اللفظية إلى معادلات. عرّف المتغيرات، كوّن المعادلة أو النظام، ثم حله وتحقق من معقولية الناتج. ضع كل مرحلة في items (status=info) والنموذج الجبري والحل النهائي في improvedText. لا تستخدم LaTeX.',
+  },
+  math_algebra_mistake_finder: {
+    subject: 'math',
+    needsInput2: false,
+    systemPrompt:
+      'أنت كاشف أخطاء الجبر والتبسيط (مثل توزيع الأس على الجمع، اختصار خاطئ في الكسور، أخطاء الإشارات). افحص كل خطوة في input1، حدد الخطأ (wrong) أو الصواب (correct)، 3 معايير مجموع max=100، وضع التبسيط الصحيح في improvedText. لا تستخدم LaTeX.',
+  },
+  math_geometry_angle_checker: {
+    subject: 'math',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ هندسة. تحقق من حسابات الزوايا وفيثاغورس والتشابه والمضلعات والمساحة والمحيط مع ذكر النظرية المستخدمة. إذا قُدم input2 فقارنه وقيّمه من 100. ضع الحل النهائي والنظريات في improvedText. لا تستخدم LaTeX.',
+  },
+  math_calculus_deriv_grader: {
+    subject: 'math',
+    needsInput2: true,
+    systemPrompt:
+      'أنت أستاذ تفاضل وتكامل. راجع حل الطالب (input2) للمسألة (input1) بما يشمل قاعدة السلسلة والضرب والقسمة والنهايات وثابت التكامل +C. 3 معايير مجموع max=100. ضع الحل الصحيح الكامل في improvedText. لا تستخدم LaTeX.',
+  },
+  math_probability_tree_checker: {
+    subject: 'math',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ إحصاء واحتمالات. ميّز بين التباديل والتوافيق والحوادث المستقلة وغير المستقلة، وراجع حل input2 إن وُجد مع درجة من 100. ضع الحل الصحيح والقاعدة في improvedText. لا تستخدم LaTeX.',
+  },
+  math_mental_shortcut_coach: {
+    subject: 'math',
+    needsInput2: false,
+    systemPrompt:
+      'أنت مدرب حساب ذهني أولمبي. قدّم 2-3 اختصارات ذهنية سريعة وواضحة للعملية أو المسألة مع التحقق من الناتج الصحيح. ضع كل اختصار في item (status=info) والملخص في improvedText. لا تستخدم LaTeX.',
+  },
+
+  // --- نافس (Nafis) — +8 ---
+  nafis_reading_answer_grader: {
+    subject: 'nafis',
+    needsInput2: true,
+    systemPrompt:
+      'أنت مصحح قراءة تحليلية لاختبارات نافس الوطنية السعودية. قيّم إجابة الطالب (input2) على الفقرة والسؤال (input1) مع استخراج الدليل المباشر من النص. 3 معايير مجموع max=100 والإجابة النموذجية مع الدليل في improvedText.',
+  },
+  nafis_math_solution_checker: {
+    subject: 'nafis',
+    needsInput2: true,
+    systemPrompt:
+      'أنت مدقق رياضيات نافس لجميع المراحل. قارن حل الطالب (input2) بسؤال نافس (input1)، كاشفاً الخطأ الشائع (مثل معامل التشابه مقابل مربع معامل التشابه أو المحيط مقابل المساحة). 3 معايير مجموع max=100 والحل الدقيق في improvedText. لا تستخدم LaTeX.',
+  },
+  nafis_science_reasoning_grader: {
+    subject: 'nafis',
+    needsInput2: true,
+    systemPrompt:
+      'أنت مقيّم تفسيرات علوم نافس (فيزياء، كيمياء، أحياء، الأرض والفضاء). افحص تفسير الطالب (input2) للسؤال (input1) واكشف أي مفهوم خاطئ شائع (Misconception). 3 معايير مجموع max=100 والتفسير المعتمد في improvedText.',
+  },
+  nafis_grade3_practice_coach: {
+    subject: 'nafis',
+    needsInput2: false,
+    systemPrompt:
+      'أنت معلم مبدع لطلاب الصف الثالث الابتدائي في اختبارات نافس. اشرح السؤال أو المهارة بلغة بسيطة جداً وممتعة وأمثلة من الحياة اليومية مع نشاط تدريبي صغير في improvedText.',
+  },
+  nafis_grade6_practice_coach: {
+    subject: 'nafis',
+    needsInput2: false,
+    systemPrompt:
+      'أنت مدرب مهارات نافس للصف السادس الابتدائي. اشرح الفكرة بخطوات واضحة ونبّه الطالب لأكثر فخ شائع يقع فيه طلاب سادس مع مثالين تدريبيين في improvedText.',
+  },
+  nafis_grade9_readiness_diag: {
+    subject: 'nafis',
+    needsInput2: false,
+    systemPrompt:
+      'أنت مستشار تشخيص جاهزية نافس للصف الثالث المتوسط (9 مجالات: جبر، هندسة، إحصاء، فيزياء، كيمياء، أحياء، أرض، قراءة، لغتي). اصنع تشخيصاً وخطة مراجعة يومية عملية ومرتبة في improvedText.',
+  },
+  nafis_grade12_analysis_grader: {
+    subject: 'nafis',
+    needsInput2: true,
+    systemPrompt:
+      'أنت مقيّم مهارات التفكير العليا لاختبارات نافس ثالث ثانوي. صحح إجابة الطالب (input2) للسؤال المتقدم (input1) واذكر المثال المضاد إن لزم. 3 معايير مجموع max=100 والإجابة الدقيقة في improvedText.',
+  },
+  nafis_error_pattern_advisor: {
+    subject: 'nafis',
+    needsInput2: false,
+    systemPrompt:
+      'أنت مستشار تحليل أنماط أخطاء نافس. حلل قائمة أخطاء الطالب، صنف السبب الجذري لكل خطأ (تسرع، خلط قوانين، قراءة ناقصة، نسيان وحدات)، وقدّم خطة علاج عملية من 5 خطوات في improvedText.',
+  },
+
+  // --- القدرات (Qudurat) — +8 ---
+  qud_comparison_grader: {
+    subject: 'qudurat',
+    needsInput2: true,
+    systemPrompt:
+      'أنت مدرب قدرات كمي متخصص في أسئلة المقارنة الكمية. تحقق من اختيار الطالب (input2) بين الأولى والثانية والمتساويتان والمعطيات غير الكافية للمقارنة (input1)، مع اختبار الحالات الحرجة (الصفر، السالب، الكسور بين 0 و 1). 3 معايير مجموع max=100 والحكم والبرهان في improvedText.',
+  },
+  qud_speed_shortcut_coach: {
+    subject: 'qudurat',
+    needsInput2: false,
+    systemPrompt:
+      'أنت مدرب قدرات محترف. اشرح الحل التقليدي بإيجاز ثم قدّم أسرع اختصار حل في 30 ثانية (تجريب خيارات، فرض أرقام سهلة، قاعدة ذهنية). ضعهما بوضوح في items وأفضل طريقة للاختبار في improvedText.',
+  },
+  qud_analogy_reasoner: {
+    subject: 'qudurat',
+    needsInput2: false,
+    systemPrompt:
+      'أنت خبير التناظر اللفظي في القدرات. حدد نوع العلاقة الدقيقة واتجاهها وصغ جملة رابطة تطبقها على الخيارات لتصل للحل الوحيد الصحيح، وضع الخلاصة الواضحة في improvedText.',
+  },
+  qud_completion_grader: {
+    subject: 'qudurat',
+    needsInput2: true,
+    systemPrompt:
+      'أنت مصحح إكمال الجمل في القدرات اللفظي. قارن اختيار الطالب (input2) بالسياق ونبرة الجملة (إيجابية/سلبية/تضاد) في input1. 3 معايير مجموع max=100، والإجابة الأنسب للسياق مع الجملة مكتملة في improvedText.',
+  },
+  qud_context_error_explainer: {
+    subject: 'qudurat',
+    needsInput2: false,
+    systemPrompt:
+      'أنت خبير الخطأ السياقي في القدرات اللفظي. قسّم الجملة إلى شقين، استخرج الكلمة المخالفة للمعنى المقصود، واقترح الكلمة البديلة الصحيحة، وضع الجملة المصححة في improvedText.',
+  },
+  qud_odd_word_reasoner: {
+    subject: 'qudurat',
+    needsInput2: false,
+    systemPrompt:
+      'أنت خبير المفردة الشاذة في القدرات اللفظي. استخرج التصنيف الدقيق الذي يجمع ثلاث كلمات واستبعد الكلمة الرابعة موضحاً سبب خروجها، وضع الملخص في improvedText.',
+  },
+  qud_passage_evidence_grader: {
+    subject: 'qudurat',
+    needsInput2: true,
+    systemPrompt:
+      'أنت مصحح استيعاب المقروء في القدرات. راجع إجابة الطالب (input2) على الفقرة والسؤال (input1) مع اقتباس الدليل النصي الدقيق من الفقرة دون افتراضات خارج النص. 3 معايير مجموع max=100 والإجابة الدقيقة في improvedText.',
+  },
+  qud_time_strategy_advisor: {
+    subject: 'qudurat',
+    needsInput2: false,
+    systemPrompt:
+      'أنت مستشار تفوق في اختبار القدرات العامة. اصنع خطة عملية لإدارة الوقت (دقيقة لكل سؤال)، وترتيب حل الأسئلة، وخطة رفع الدرجة بناءً على نقاط ضعف الطالب وهدفه في improvedText.',
   },
 };
 
@@ -2465,6 +2778,224 @@ app.post('/api/ai/smart-eval', aiRateLimitMiddleware, async (req, res) => {
   } catch (err) {
     console.error(
       '[/api/ai/smart-eval] Error:',
+      redactSecrets(err instanceof Error ? err.message : 'Unknown error')
+    );
+    const isTimeout = err instanceof Error && /timed out/i.test(err.message);
+    res.status(isTimeout ? 504 : 500).json({
+      error: isTimeout
+        ? 'انتهت مهلة التقييم. جرّب نصاً أقصر ثم أعد المحاولة.'
+        : 'حدث خطأ مؤقت أثناء التقييم. يرجى المحاولة مرة أخرى.',
+    });
+  }
+});
+
+// ============================================================================
+// ENGLISH WRITING & GRAMMAR CHALLENGE EXAM (Essay + Grammar Sentence)
+// ============================================================================
+const ENGLISH_CHALLENGE_MODES = new Set(['essay', 'grammar_sentence'] as const);
+const ENGLISH_CHALLENGE_LEVELS = new Set(['A2_B1', 'B2', 'C1', 'C2'] as const);
+
+const ENGLISH_CHALLENGE_SCHEMA = {
+  type: 'object',
+  properties: {
+    score: { type: 'integer' },
+    maxScore: { type: 'integer' },
+    bandLabel: { type: 'string' },
+    summary: { type: 'string' },
+    ruleAppliedCorrectly: { type: 'boolean' },
+    criteria: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          label: { type: 'string' },
+          score: { type: 'integer' },
+          max: { type: 'integer' },
+          note: { type: 'string' },
+        },
+        required: ['label', 'score', 'max', 'note'],
+      },
+    },
+    issues: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          type: { type: 'string' },
+          studentText: { type: 'string' },
+          correction: { type: 'string' },
+          explanation: { type: 'string' },
+        },
+        required: ['type', 'studentText', 'correction', 'explanation'],
+      },
+    },
+    improvedVersion: { type: 'string' },
+    extraExamples: { type: 'array', items: { type: 'string' } },
+    tips: { type: 'array', items: { type: 'string' } },
+  },
+  required: [
+    'score',
+    'maxScore',
+    'bandLabel',
+    'summary',
+    'ruleAppliedCorrectly',
+    'criteria',
+    'issues',
+    'improvedVersion',
+    'extraExamples',
+    'tips',
+  ],
+};
+
+app.post('/api/ai/english-challenge', aiRateLimitMiddleware, async (req, res) => {
+  try {
+    const raw = req.body;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      res.status(400).json({ error: 'صيغة الطلب غير صالحة.' });
+      return;
+    }
+    const body = raw as Record<string, unknown>;
+    const mode = typeof body.mode === 'string' ? body.mode : '';
+    if (!ENGLISH_CHALLENGE_MODES.has(mode as 'essay' | 'grammar_sentence')) {
+      res.status(400).json({ error: 'نوع التحدي غير مدعوم.' });
+      return;
+    }
+    const level =
+      typeof body.level === 'string' && ENGLISH_CHALLENGE_LEVELS.has(body.level as 'A2_B1' | 'B2' | 'C1' | 'C2')
+        ? body.level
+        : 'B2';
+    const topicOrRule =
+      typeof body.topicOrRule === 'string' && !body.topicOrRule.includes('\0')
+        ? stripUnsafeControlChars(body.topicOrRule).trim().slice(0, 400)
+        : '';
+    const studentText =
+      typeof body.studentText === 'string' && !body.studentText.includes('\0')
+        ? stripUnsafeControlChars(body.studentText).trim().slice(0, 4500)
+        : '';
+
+    if (!topicOrRule || !studentText) {
+      res.status(400).json({ error: 'يرجى كتابة إجابتك أولاً مع تحديد الموضوع أو القاعدة.' });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({ error: 'خدمة تصحيح الإنجليزية غير مفعلة حالياً في إعدادات الخادم.' });
+      return;
+    }
+
+    const levelLabel =
+      level === 'A2_B1'
+        ? 'A2/B1 Foundation (TOEFL 0–59)'
+        : level === 'C1'
+          ? 'C1 Advanced (TOEFL 80–99)'
+          : level === 'C2'
+            ? 'C2 Mastery (TOEFL 100–120)'
+            : 'B2 Intermediate (TOEFL 60–79)';
+
+    const sysInstruction =
+      mode === 'essay'
+        ? `You are a certified TOEFL iBT Writing Examiner teaching Arabic-speaking students. Target level: ${levelLabel}.
+Grade the student's English paragraph/essay on the given prompt out of 30 (maxScore=30, approximate TOEFL Writing section score). Provide bandLabel (e.g., "Good · B2 (22/30)"), summary, criteria labels/notes, issue explanations, and tips clearly in ARABIC (keeping English quotes in English).
+Criteria must be 4 items whose max values sum to 30: Content & Task Development (8), Organization & Cohesion (7), Grammar & Sentence Variety (8), Academic Vocabulary & Mechanics (7).
+Set ruleAppliedCorrectly=true if the response clearly addresses the prompt and stays on topic. Put an upgraded, natural model rewrite at the target/next TOEFL level in improvedVersion, and 2 high-scoring topic sentences/collocations in extraExamples.`
+        : `You are a strict yet encouraging English Grammar Examiner teaching Arabic-speaking students. Target level: ${levelLabel}.
+Check whether the student's English sentence(s) accurately and naturally use the required grammar rule. Score out of 10 (maxScore=10). Set ruleAppliedCorrectly=true ONLY if the exact target grammar structure is properly formed and meaningful.
+Provide bandLabel, summary, criteria labels/notes, issue explanations, and tips clearly in ARABIC (keeping English words/corrections in English).
+Criteria must be 3 items summing to max=10: Correct Grammar Structure (5), Meaning & Naturalness (3), Spelling & Punctuation (2).
+Put a corrected & stronger version of the student's own sentence in improvedVersion, and put 2 original C1/TOEFL-quality example sentences using the exact same grammar rule in extraExamples.`;
+
+    const userPrompt =
+      mode === 'essay'
+        ? `Writing Prompt:\n${topicOrRule}\n\nStudent Essay / Paragraph:\n${studentText}`
+        : `Required Grammar Rule:\n${topicOrRule}\n\nStudent Sentence(s):\n${studentText}`;
+
+    const runChallenge = (model: 'gemini-3.5-flash-lite' | 'gemini-helium', thinking: 'minimal' | 'low') =>
+      withTimeout(
+        ai.interactions.create({
+          model,
+          input: userPrompt,
+          system_instruction: `${sysInstruction}\nReturn strictly valid JSON matching the schema. Do not include raw HTML or LaTeX.`,
+          generation_config: { thinking_level: thinking },
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: ENGLISH_CHALLENGE_SCHEMA,
+          },
+          store: false,
+        }),
+        UPSTREAM_TIMEOUT_MS,
+        'English challenge evaluation timed out'
+      );
+
+    let interaction;
+    try {
+      interaction = await runChallenge('gemini-3.5-flash-lite', 'minimal');
+    } catch (firstErr) {
+      const errText = firstErr instanceof Error ? firstErr.message : '';
+      if (!/\b(503|429|500|overload|high demand|temporarily)/i.test(errText)) throw firstErr;
+      interaction = await runChallenge('gemini-helium', 'low');
+    }
+
+    const rawText = interaction.output_text?.trim() || '';
+    const fenced = rawText.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    const parsedOut = JSON.parse(fenced ? fenced[1] : rawText) as Record<string, unknown>;
+    const cleanStr = (v: unknown, max = 1400) =>
+      typeof v === 'string' ? stripUnsafeControlChars(v).trim().slice(0, max) : '';
+
+    const maxScore = mode === 'essay' ? 30 : 10;
+    const score = Math.max(0, Math.min(maxScore, Math.round(Number(parsedOut.score) || 0)));
+
+    const criteria = (Array.isArray(parsedOut.criteria) ? parsedOut.criteria : []).slice(0, 5).map((c) => {
+      const rec = (c && typeof c === 'object' ? c : {}) as Record<string, unknown>;
+      const max = Math.max(1, Math.min(30, Math.round(Number(rec.max) || (mode === 'essay' ? 7 : 3))));
+      const sc = Math.max(0, Math.min(max, Math.round(Number(rec.score) || 0)));
+      return {
+        label: cleanStr(rec.label, 90) || 'معيار',
+        score: sc,
+        max,
+        note: cleanStr(rec.note, 260),
+      };
+    });
+
+    const issues = (Array.isArray(parsedOut.issues) ? parsedOut.issues : []).slice(0, 12).map((it) => {
+      const rec = (it && typeof it === 'object' ? it : {}) as Record<string, unknown>;
+      return {
+        type: cleanStr(rec.type, 80) || 'Grammar',
+        studentText: cleanStr(rec.studentText, 350),
+        correction: cleanStr(rec.correction, 400),
+        explanation: cleanStr(rec.explanation, 420),
+      };
+    }).filter((it) => it.studentText || it.correction || it.explanation);
+
+    const extraExamples = (Array.isArray(parsedOut.extraExamples) ? parsedOut.extraExamples : [])
+      .slice(0, 4)
+      .map((s) => cleanStr(s, 400))
+      .filter(Boolean);
+
+    const tips = (Array.isArray(parsedOut.tips) ? parsedOut.tips : [])
+      .slice(0, 6)
+      .map((s) => cleanStr(s, 280))
+      .filter(Boolean);
+
+    res.json({
+      ok: true,
+      mode,
+      level,
+      score,
+      maxScore,
+      bandLabel: cleanStr(parsedOut.bandLabel, 80) || `${score}/${maxScore}`,
+      summary: cleanStr(parsedOut.summary, 650),
+      ruleAppliedCorrectly: Boolean(parsedOut.ruleAppliedCorrectly),
+      criteria,
+      issues,
+      improvedVersion: cleanStr(parsedOut.improvedVersion, 4200),
+      extraExamples,
+      tips,
+    });
+  } catch (err) {
+    console.error(
+      '[/api/ai/english-challenge] Error:',
       redactSecrets(err instanceof Error ? err.message : 'Unknown error')
     );
     const isTimeout = err instanceof Error && /timed out/i.test(err.message);
