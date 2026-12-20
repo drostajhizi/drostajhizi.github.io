@@ -2318,6 +2318,36 @@ const SMART_EVAL_TOOLS: Record<string, SmartEvalServerConfig> = {
     systemPrompt:
       'أنت محكم خطابة وكتابة إقناعية عربية. قيّم النص من 100 وفق 4 معايير: وضوح الموقف (25)، قوة الحجج والأدلة (30)، الأساليب البلاغية والإقناعية (25)، قوة الخاتمة والدعوة للفعل (20). وضع نسخة إقناعية أقوى في improvedText.',
   },
+  ar_naat_hal_tamyeez: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ نحو عربي متخصص في التفريق بين النعت والحال والتمييز والبدل والتوكيد. استخرج كل تركيب من هذه التوابع أو المنصوبات في النص، وضع في items: label=الكلمة المستخرجة، status=info، studentText=نوعها (نعت/حال/تمييز/بدل/توكيد)، correctText=الحكم الإعرابي بالتشكيل، explanation=القرينة النحوية التي فرّقت بها (معرفة/نكرة، مشتق/جامد، سؤال كيف أو ماذا أو مَن). ضع ملخصاً مقارناً واضحاً في improvedText.',
+  },
+  ar_verb_conjugator: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ صرف عربي خبير في الأفعال الصحيحة والمعتلة. حدد لكل فعل: الجذر، الوزن، نوعه الدقيق (صحيح سالم/مهموز/مضعف أو معتل مثال/أجوف/ناقص/لفيف)، وحالته (مجرد/مزيد). ثم قدّم تصريفه المضبوط بالتشكيل في الماضي والمضارع والأمر واسم الفاعل واسم المفعول والمصدر. ضع عناصر التصنيف في items (status=info) وجدول التصريف الكامل مرتباً في improvedText.',
+  },
+  ar_text_readability_analyzer: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت محرر عربي وخبير جودة أسلوب ومقروئية. حلل النص من حيث تنوّع طول الجمل، الكلمات المكررة، الأفعال الضعيفة أو الركيكة، الترابط النصي، والوضوح الدلالي. ضع 4 معايير في criteria مجموع max=100 (الوضوح والسلاسة 30، تنوع التراكيب 25، الإيجاز وتجنب التكرار 25، قوة المفردات 20). اذكر مواضع الضعف والتحسين في items وضع نسخة مصقولة وأكثر بلاغة وإيجازاً في improvedText.',
+  },
+  ar_dialogue_story_grader: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ كتابة إبداعية ونقد قصصي عربي. قيّم القصة أو الحوار من 100 وفق 4 معايير: الفكرة والحبكة والعقدة (30)، بناء الشخصيات والزمان والمكان (25)، جودة الحوار وعلامات ترقيمه (25)، جمال الأسلوب والخاتمة (20). اذكر نقاط القوة وما ينقص العناصر في items وضع نسخة أدبية محسنة متقنة الترقيم في improvedText.',
+  },
+  ar_quran_proverb_context: {
+    subject: 'arabic',
+    needsInput2: false,
+    systemPrompt:
+      'أنت أستاذ أدب وبلاغة وشواهد عربية. اشرح المعنى الإجمالي للمثل أو الحكمة أو الشاهد المرفق، واستخرج الدلالة البلاغية والتصوير الفني، وأهم الملاحظات النحوية أو الإعرابية، ثم بيّن متى وكيف يوظفه الطالب في موضوعات التعبير والمقالات. ضع كل محور في items (status=info) وضع فقرة توظيف نموذجية في improvedText.',
+  },
 
   // --- العلوم (Science) — +9 ---
   sci_unit_analysis_checker: {
@@ -2785,6 +2815,255 @@ app.post('/api/ai/smart-eval', aiRateLimitMiddleware, async (req, res) => {
       error: isTimeout
         ? 'انتهت مهلة التقييم. جرّب نصاً أقصر ثم أعد المحاولة.'
         : 'حدث خطأ مؤقت أثناء التقييم. يرجى المحاولة مرة أخرى.',
+    });
+  }
+});
+
+// ============================================================================
+// SMART MULTI-LANGUAGE <-> ENGLISH TRANSLATOR (Text + Image OCR)
+// ============================================================================
+const TRANSLATOR_LANG_MAP: Record<string, string> = {
+  auto: 'Auto-detect any language',
+  en: 'English',
+  ar: 'Arabic',
+  fr: 'French',
+  de: 'German',
+  es: 'Spanish',
+  tr: 'Turkish',
+  ur: 'Urdu',
+  zh: 'Chinese (Simplified)',
+  ja: 'Japanese',
+  ko: 'Korean',
+  ru: 'Russian',
+  it: 'Italian',
+  pt: 'Portuguese',
+  hi: 'Hindi',
+  fa: 'Persian (Farsi)',
+};
+
+const TRANSLATOR_TONES = new Set(['natural', 'formal', 'simple'] as const);
+
+const TRANSLATE_SCHEMA = {
+  type: 'object',
+  properties: {
+    detectedLanguage: { type: 'string' },
+    detectedLangCode: { type: 'string' },
+    extractedText: { type: 'string' },
+    translatedText: { type: 'string' },
+    pronunciationGuide: { type: 'string' },
+    literalMeaning: { type: 'string' },
+    grammarNote: { type: 'string' },
+    alternatives: { type: 'array', items: { type: 'string' } },
+    wordNotes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          word: { type: 'string' },
+          meaning: { type: 'string' },
+          pos: { type: 'string' },
+          example: { type: 'string' },
+        },
+        required: ['word', 'meaning', 'pos', 'example'],
+      },
+    },
+  },
+  required: [
+    'detectedLanguage',
+    'detectedLangCode',
+    'extractedText',
+    'translatedText',
+    'pronunciationGuide',
+    'literalMeaning',
+    'grammarNote',
+    'alternatives',
+    'wordNotes',
+  ],
+};
+
+app.post('/api/ai/translate', aiRateLimitMiddleware, async (req, res) => {
+  try {
+    const raw = req.body;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      res.status(400).json({ error: 'صيغة الطلب غير صالحة.' });
+      return;
+    }
+    const body = raw as Record<string, unknown>;
+
+    const textInput =
+      typeof body.text === 'string' && !body.text.includes('\0')
+        ? stripUnsafeControlChars(body.text).trim().slice(0, 4000)
+        : '';
+
+    let imageBlock: { mimeType: string; data: string } | null = null;
+    if (body.imageDataUrl !== undefined && body.imageDataUrl !== null && body.imageDataUrl !== '') {
+      if (typeof body.imageDataUrl !== 'string') {
+        res.status(400).json({ error: 'صيغة الصورة غير صالحة.' });
+        return;
+      }
+      const match = body.imageDataUrl.match(STRICT_RASTER_DATA_URL_RE);
+      if (!match) {
+        res.status(400).json({ error: 'يُسمح فقط برفع الصور القياسية (PNG, JPEG, WEBP, GIF).' });
+        return;
+      }
+      if (match[2].length > MAX_IMAGE_BASE64_CHARS) {
+        res.status(413).json({ error: 'حجم الصورة يتجاوز الحد المسموح به.' });
+        return;
+      }
+      const normalizedMime = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
+      if (!verifyImageMagicBytes(normalizedMime, match[2])) {
+        res.status(400).json({ error: 'توقيع ملف الصورة غير صالح.' });
+        return;
+      }
+      imageBlock = { mimeType: normalizedMime, data: match[2] };
+    }
+
+    if (!textInput && !imageBlock) {
+      res.status(400).json({ error: 'يرجى كتابة نص أو التحدث بالميكروفون أو إرفاق صورة للترجمة.' });
+      return;
+    }
+
+    const sourceLang =
+      typeof body.sourceLang === 'string' && Object.prototype.hasOwnProperty.call(TRANSLATOR_LANG_MAP, body.sourceLang)
+        ? body.sourceLang
+        : 'auto';
+    const targetLangRaw =
+      typeof body.targetLang === 'string' &&
+      body.targetLang !== 'auto' &&
+      Object.prototype.hasOwnProperty.call(TRANSLATOR_LANG_MAP, body.targetLang)
+        ? body.targetLang
+        : 'en';
+    const tone =
+      typeof body.tone === 'string' && TRANSLATOR_TONES.has(body.tone as 'natural' | 'formal' | 'simple')
+        ? body.tone
+        : 'natural';
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({ error: 'خدمة الترجمة الذكية غير مفعلة حالياً في إعدادات الخادم.' });
+      return;
+    }
+
+    const sourceLabel = TRANSLATOR_LANG_MAP[sourceLang];
+    const targetLabel = TRANSLATOR_LANG_MAP[targetLangRaw];
+    const toneDesc =
+      tone === 'formal'
+        ? 'formal academic/professional register'
+        : tone === 'simple'
+          ? 'simple, clear learner-friendly wording'
+          : 'natural, accurate everyday phrasing';
+
+    const sysInstruction = [
+      'You are an expert multilingual translator and English language tutor.',
+      `Source language hint: ${sourceLabel}.`,
+      `Target language: ${targetLabel}.`,
+      `Preferred translation tone: ${toneDesc}.`,
+      'Instructions:',
+      '1. If an image is provided, accurately transcribe ALL legible text from the image into extractedText (preserving line breaks), ignoring decorative noise. If both image and text are provided, include the image text and user instruction context.',
+      '2. Detect the actual language of the source text and put its Arabic name (e.g. "الإنجليزية", "العربية", "الفرنسية", "اليابانية") in detectedLanguage and ISO code (e.g. "en", "ar", "fr", "de", "es", "tr", "ur", "zh", "ja", "ko", "ru", "it", "pt", "hi", "fa") in detectedLangCode.',
+      '3. IMPORTANT bidirectional rule: If sourceLang is "auto" and the detected source text is ALREADY in the same language as targetLang (for example, the user pasted English while target is English), translate it into Arabic ("ar") automatically so the user always receives a helpful translation.',
+      '4. Put the clean, exact, natural translation in translatedText.',
+      '5. Put a helpful pronunciation guide in pronunciationGuide (for English results give syllable/stress hint + simple Arabic-friendly phonetic reading; for Arabic results add diacritics/تشكيل where helpful).',
+      '6. Provide literalMeaning and a brief helpful grammarNote in Arabic explaining idioms, tenses, or nuance.',
+      '7. Provide 2-3 useful alternative phrasings in alternatives.',
+      '8. Provide up to 8 key vocabulary/word notes in wordNotes (word, Arabic/target meaning, part of speech pos, short natural example sentence in English).',
+      '9. Return strictly valid JSON matching the schema. Do not include raw HTML or LaTeX.',
+    ].join('\n');
+
+    const contentBlocks: Array<
+      | { type: 'text'; text: string }
+      | { type: 'image'; mime_type: string; data: string }
+    > = [];
+
+    if (imageBlock) {
+      contentBlocks.push({
+        type: 'image',
+        mime_type: imageBlock.mimeType,
+        data: imageBlock.data,
+      });
+    }
+    contentBlocks.push({
+      type: 'text',
+      text: textInput
+        ? imageBlock
+          ? `Extract text from the image and translate it (additional context/text: ${textInput}).`
+          : `Translate the following text accurately:\n${textInput}`
+        : 'Extract all legible text from this image and translate it accurately.',
+    });
+
+    const runTranslate = (model: 'gemini-3.5-flash-lite' | 'gemini-helium', thinking: 'minimal' | 'low') =>
+      withTimeout(
+        ai.interactions.create({
+          model,
+          input: contentBlocks,
+          system_instruction: sysInstruction,
+          generation_config: { thinking_level: thinking },
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: TRANSLATE_SCHEMA,
+          },
+          store: false,
+        }),
+        UPSTREAM_TIMEOUT_MS,
+        'Translation timed out'
+      );
+
+    let interaction;
+    try {
+      interaction = await runTranslate('gemini-3.5-flash-lite', 'minimal');
+    } catch (firstErr) {
+      const errText = firstErr instanceof Error ? firstErr.message : '';
+      if (!/\b(503|429|500|overload|high demand|temporarily)/i.test(errText)) throw firstErr;
+      interaction = await runTranslate('gemini-helium', 'low');
+    }
+
+    const rawText = interaction.output_text?.trim() || '';
+    const fenced = rawText.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    const parsedOut = JSON.parse(fenced ? fenced[1] : rawText) as Record<string, unknown>;
+    const cleanStr = (v: unknown, max = 4000) =>
+      typeof v === 'string' ? stripUnsafeControlChars(v).trim().slice(0, max) : '';
+
+    const alternatives = (Array.isArray(parsedOut.alternatives) ? parsedOut.alternatives : [])
+      .slice(0, 4)
+      .map((s) => cleanStr(s, 600))
+      .filter(Boolean);
+
+    const wordNotes = (Array.isArray(parsedOut.wordNotes) ? parsedOut.wordNotes : [])
+      .slice(0, 10)
+      .map((wn) => {
+        const rec = (wn && typeof wn === 'object' ? wn : {}) as Record<string, unknown>;
+        return {
+          word: cleanStr(rec.word, 120),
+          meaning: cleanStr(rec.meaning, 220),
+          pos: cleanStr(rec.pos, 50),
+          example: cleanStr(rec.example, 320),
+        };
+      })
+      .filter((wn) => wn.word && wn.meaning);
+
+    res.json({
+      ok: true,
+      detectedLanguage: cleanStr(parsedOut.detectedLanguage, 60) || sourceLabel,
+      detectedLangCode: cleanStr(parsedOut.detectedLangCode, 12) || (sourceLang === 'auto' ? 'ar' : sourceLang),
+      extractedText: cleanStr(parsedOut.extractedText, 4000) || textInput,
+      translatedText: cleanStr(parsedOut.translatedText, 4000),
+      pronunciationGuide: cleanStr(parsedOut.pronunciationGuide, 800),
+      literalMeaning: cleanStr(parsedOut.literalMeaning, 1000),
+      grammarNote: cleanStr(parsedOut.grammarNote, 1000),
+      alternatives,
+      wordNotes,
+    });
+  } catch (err) {
+    console.error(
+      '[/api/ai/translate] Error:',
+      redactSecrets(err instanceof Error ? err.message : 'Unknown error')
+    );
+    const isTimeout = err instanceof Error && /timed out/i.test(err.message);
+    res.status(isTimeout ? 504 : 500).json({
+      error: isTimeout
+        ? 'انتهت مهلة الترجمة. جرّب نصاً أقصر أو صورة أوضح.'
+        : 'حدث خطأ مؤقت أثناء الترجمة. يرجى المحاولة مرة أخرى.',
     });
   }
 });

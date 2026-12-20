@@ -48,6 +48,7 @@ import { ArabicEvaluatorPanel, type ArabicEvalMode } from './ArabicEvaluatorPane
 import { SmartEvaluatorsPanel } from './SmartEvaluatorsPanel';
 import { TopicQuizPanel } from './TopicQuizPanel';
 import { EnglishChallengePanel } from './EnglishChallengePanel';
+import { EnglishTranslatorPanel } from './EnglishTranslatorPanel';
 import { ToeflVocabPanel } from './ToeflVocabPanel';
 import type { ScienceBranchId } from './HomePortalModule';
 
@@ -68,6 +69,7 @@ type InnerTab =
   | 'evaluator'
   | 'smart-eval'
   | 'en-challenge'
+  | 'translator'
   | 'quiz'
   | 'guide'
   | 'irab'
@@ -584,6 +586,14 @@ export const SubjectWorkspaceModule: React.FC<SubjectWorkspaceModuleProps> = ({
             <>
               <button
                 type="button"
+                onClick={() => setTab('translator')}
+                className={tabBtnCls(tab === 'translator', true)}
+              >
+                <Languages className="h-3.5 w-3.5" />
+                <span>{isAr ? 'المترجم الذكي (صوت وتصوير)' : 'Smart Translator'}</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setTab('en-challenge')}
                 className={tabBtnCls(tab === 'en-challenge', true)}
               >
@@ -628,8 +638,8 @@ export const SubjectWorkspaceModule: React.FC<SubjectWorkspaceModuleProps> = ({
             <span>
               {subject === 'arabic'
                 ? isAr
-                  ? 'أدوات التقييم الذكية (16)'
-                  : 'Smart AI Evaluators (16)'
+                  ? 'أدوات التقييم الذكية (21)'
+                  : 'Smart AI Evaluators (21)'
                 : subject === 'science'
                   ? isAr
                     ? 'أدوات التقييم الذكية (18)'
@@ -946,7 +956,12 @@ export const SubjectWorkspaceModule: React.FC<SubjectWorkspaceModuleProps> = ({
         <EnglishChallengePanel lang={lang} onRecordHistory={onRecordHistory} />
       )}
 
-      {/* SMART AI EVALUATORS (75 TOTAL: Arabic 16 · Science 18 · English 17 · Math 8 · Nafis 8 · Qudurat 8) */}
+      {/* ENGLISH TAB: SMART MULTILINGUAL TRANSLATOR (TEXT + OCR + MIC + TTS) */}
+      {tab === 'translator' && subject === 'english' && (
+        <EnglishTranslatorPanel lang={lang} onRecordHistory={onRecordHistory} />
+      )}
+
+      {/* SMART AI EVALUATORS (80 TOTAL: Arabic 21 · Science 18 · English 17 · Math 8 · Nafis 8 · Qudurat 8) */}
       {tab === 'smart-eval' && (
         <SmartEvaluatorsPanel
           subject={subject}
