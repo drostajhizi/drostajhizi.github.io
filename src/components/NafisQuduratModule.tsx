@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Database,
   Flag,
   Globe,
   Lightbulb,
@@ -32,6 +33,15 @@ import type {
 } from '../types/math';
 import duroosLogo from '../assets/images/duroos_tajheez_logo_1797686972436.jpg';
 import { SubjectAiTutor } from './SubjectAiTutor';
+import {
+  BANK_TOTAL_PER_TRACK,
+  loadBankCursor,
+  resetBankCursor,
+  saveBankCursor,
+  type BankCursorState,
+} from '../data/bankEngineCore';
+import { drawQuduratBatch } from '../data/quduratBank50k';
+import { drawNafisG9Batch } from '../data/nafisG9Bank50k';
 
 interface NafisQuduratModuleProps {
   lang: LangCode;
@@ -89,9 +99,9 @@ const TRACKS: TrackMeta[] = [
     id: 'nafis_g9',
     labelAr: 'نافس — ثالث متوسط',
     labelEn: 'Nafis — Grade 9',
-    badgeAr: 'المرحلة المتوسطة',
-    badgeEn: 'Intermediate',
-    descAr: 'معادلات جبرية، فيثاغورس، تشابه، احتمالات، فيزياء وكيمياء وقراءة تحليلية.',
+    badgeAr: 'المرحلة المتوسطة · بنك 50,000 سؤال',
+    badgeEn: 'Intermediate · 50k Bank',
+    descAr: 'بنك ضخم من 50,000 سؤال (رياضيات · علوم · قراءة ولغتي) معادلات، فيثاغورس، ذرة وكهرباء ووراثة وقراءة تحليلية.',
     descEn: 'Algebra, Pythagoras, similarity, probability, science & analytical reading.',
     focusOptions: ['all', 'math', 'science', 'reading'],
     defaultTimeMin: 20,
@@ -111,9 +121,9 @@ const TRACKS: TrackMeta[] = [
     id: 'qudurat',
     labelAr: 'اختبار القدرات العامة',
     labelEn: 'Qudurat (GAT)',
-    badgeAr: 'كمي + لفظي',
-    badgeEn: 'Quant + Verbal',
-    descAr: 'نماذج قدرات أصلية: مقارنة كمية، مسائل سرعة ونسب، تناظر لفظي، إكمال جمل، خطأ سياقي واستيعاب مقروء.',
+    badgeAr: 'كمي + لفظي · بنك 50,000 سؤال',
+    badgeEn: 'Quant + Verbal · 50k Bank',
+    descAr: 'بنك ضخم من 50,000 سؤال: مقارنة كمية، نسب وسرعة وهندسة، تناظر لفظي، إكمال جمل، خطأ سياقي، مفردة شاذة واستيعاب مقروء.',
     descEn: 'Authentic GAT: quantity comparisons, rates/ratios, analogy, completion, contextual error & reading.',
     focusOptions: ['all', 'quant', 'verbal'],
     defaultTimeMin: 15,
@@ -234,6 +244,12 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
     loadSeenPrompts(initialTrack ?? 'qudurat', 'ar')
   );
   const [attempts, setAttempts] = useState<NafisQuduratAttempt[]>(() => loadAttempts());
+  const hasInstantBank = track === 'qudurat' || track === 'nafis_g9';
+  const bankKey = `${track}_${focus}`;
+  const [bankState, setBankState] = useState<BankCursorState>(() =>
+    loadBankCursor(`${initialTrack ?? 'qudurat'}_all`)
+  );
+  const [bankJump, setBankJump] = useState<string>('');
 
   useEffect(() => {
     if (initialTrack && phase === 'setup') {
@@ -262,6 +278,13 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
   useEffect(() => {
     setSeenPrompts(loadSeenPrompts(track, examLang));
   }, [track, examLang]);
+
+  // Sync instant 50,000-question bank cursor per (track, focus)
+  useEffect(() => {
+    if (track === 'qudurat' || track === 'nafis_g9') {
+      setBankState(loadBankCursor(`${track}_${focus}`));
+    }
+  }, [track, focus]);
 
   // Ensure focus stays valid when switching between Nafis & Qudurat
   const handleSelectTrack = (nextTrack: NafisQuduratTrack) => {
@@ -484,6 +507,62 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
     } catch {
       // ignore
     }
+  };
+
+  const startFromInstantBank = () => {
+    if (track !== 'qudurat' && track !== 'nafis_g9') return;
+    const safeCount = Math.max(1, Math.min(50, Math.round(questionCount || 30)));
+    const safeDurationMin = Math.max(1, Math.min(120, Math.round(durationMinutes || 30)));
+    setQuestionCount(safeCount);
+    setDurationMinutes(safeDurationMin);
+    setGenError(null);
+
+    const jumpNum = parseInt(bankJump.trim(), 10);
+    const useJump = !Number.isNaN(jumpNum) && jumpNum >= 1 && jumpNum <= BANK_TOTAL_PER_TRACK;
+    const startCursor = useJump ? jumpNum - 1 : bankState.cursor;
+    const activeSalt = useJump ? 0 : bankState.salt;
+
+    const batch =
+      track === 'qudurat'
+        ? drawQuduratBatch(
+            startCursor,
+            activeSalt,
+            safeCount,
+            focus === 'quant' || focus === 'verbal' ? focus : 'all'
+          )
+        : drawNafisG9Batch(
+            startCursor,
+            activeSalt,
+            safeCount,
+            focus === 'math' || focus === 'science' || focus === 'reading' ? focus : 'all'
+          );
+
+    if (!useJump) {
+      saveBankCursor(bankKey, batch.nextCursor, bankState.salt);
+      setBankState({
+        cursor: batch.nextCursor,
+        salt: bankState.salt,
+        solvedCount: batch.nextCursor,
+      });
+    } else {
+      setBankJump('');
+    }
+
+    submitLockRef.current = false;
+    setQuestions(batch.questions);
+    setCurrentIdx(0);
+    setSelectedMap({});
+    setFlaggedMap({});
+    const durationSec = safeDurationMin * 60;
+    setTotalDurationSec(durationSec);
+    setTimeLeftSec(durationSec);
+    setTimeUsedSec(0);
+    setPhase('running');
+  };
+
+  const handleResetInstantBank = () => {
+    const next = resetBankCursor(bankKey);
+    setBankState(next);
   };
 
   const currentQ = questions[currentIdx];
@@ -872,7 +951,92 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
               </div>
             )}
 
+            {/* Instant 100,000-Question Bank Banner (50,000 Qudurat + 50,000 Nafis G9) */}
+            {hasInstantBank && (
+              <div className="mb-5 rounded-xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/70 dark:bg-emerald-950/25 p-4 space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                      <Database className="w-4 h-4" />
+                      <span>
+                        {uiAr
+                          ? track === 'qudurat'
+                            ? 'بنك القدرات الفوري: 50,000 سؤال متجدد بدون تكرار (Q-00001 إلى Q-50000)'
+                            : 'بنك نافس ثالث متوسط الفوري: 50,000 سؤال متجدد بدون تكرار (N9-00001 إلى N9-50000)'
+                          : track === 'qudurat'
+                            ? 'Instant Qudurat Bank: 50,000 Unique Questions'
+                            : 'Instant Nafis Grade 9 Bank: 50,000 Unique Questions'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-emerald-900/80 dark:text-emerald-200/80 leading-relaxed">
+                      {uiAr
+                        ? 'يعمل فوراً بدون انتظار أو إنترنت، مع ضمان عدم تكرار أي سؤال حتى إنهاء جميع الـ 50,000 سؤال، بالإضافة إلى الشرح واختصار الحل لكل سؤال.'
+                        : 'Works instantaneously offline with guaranteed non-repeating permutation across all 50,000 questions, plus step-by-step explanations and shortcuts.'}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={1}
+                        max={50000}
+                        value={bankJump}
+                        onChange={(e) => setBankJump(e.target.value)}
+                        placeholder={uiAr ? 'رقم السؤال' : 'Q #'}
+                        aria-label={uiAr ? 'الانتقال إلى رقم سؤال محدد من 1 إلى 50000' : 'Jump to question ID'}
+                        className="h-8 w-24 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 px-2 text-xs font-semibold tabular-nums text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleResetInstantBank}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white/80 dark:bg-slate-900/70 px-2.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>{uiAr ? 'إعادة ترتيب' : 'Reshuffle'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-900/85 dark:text-emerald-200/85 tabular-nums">
+                    <span>
+                      {uiAr
+                        ? `تم سحب ${bankState.solvedCount.toLocaleString('en-US')} من 50,000 سؤال جديد في هذا القسم`
+                        : `${bankState.solvedCount.toLocaleString('en-US')} / 50,000 drawn in this section`}
+                    </span>
+                    <span>{((bankState.solvedCount / BANK_TOTAL_PER_TRACK) * 100).toFixed(2)}%</span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-emerald-200/70 dark:bg-emerald-900/60 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-emerald-600 transition-all"
+                      style={{
+                        width: `${Math.min(100, Math.max(bankState.solvedCount > 0 ? 1 : 0, (bankState.solvedCount / BANK_TOTAL_PER_TRACK) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center gap-3">
+              {hasInstantBank && (
+                <button
+                  type="button"
+                  disabled={generating}
+                  onClick={startFromInstantBank}
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-65 transition-all"
+                >
+                  <Database className="w-4 h-4" />
+                  <span>
+                    {uiAr
+                      ? `ابدأ فوراً من بنك الـ 50,000 سؤال (${questionCount} سؤال · ${durationMinutes} دقيقة)`
+                      : `Start from 50k Bank (${questionCount} Qs · ${durationMinutes} min)`}
+                  </span>
+                </button>
+              )}
+
               <button
                 type="button"
                 disabled={generating}
@@ -893,8 +1057,8 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                     <Play className="w-4 h-4" />
                     <span>
                       {uiAr
-                        ? `ألّف امتحان جديد (${questionCount} سؤال · ${durationMinutes} دقيقة)`
-                        : `Generate Fresh Exam (${questionCount} Qs · ${durationMinutes} min)`}
+                        ? `ألّف امتحان جديد بالذكاء الاصطناعي (${questionCount} سؤال)`
+                        : `Generate AI Exam (${questionCount} Qs · ${durationMinutes} min)`}
                     </span>
                   </>
                 )}
@@ -968,6 +1132,14 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
               <span>{currentQ.section}</span>
               <span aria-hidden="true">·</span>
               <span className="text-slate-500 dark:text-slate-400">{currentQ.skillTag}</span>
+              {(currentQ.id.startsWith('Q-') || currentQ.id.startsWith('N9-')) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span dir="ltr" className="font-math text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    {currentQ.id}
+                  </span>
+                </>
+              )}
             </div>
 
             <div className="flex items-center gap-3">
