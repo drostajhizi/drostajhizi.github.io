@@ -10,12 +10,13 @@ import {
   randInt,
 } from './bankEngineCore';
 
-/** Exact 9-domain filter supported by the 50,000,000-question Nafis engine */
+/** Exact domain filters covering the full Nafis Grade 9 blueprint */
 export type NafisDomainFilter =
   | 'all'
   | 'math'
   | 'science'
   | 'reading'
+  | 'numbers'
   | 'algebra'
   | 'geometry'
   | 'stats'
@@ -26,16 +27,19 @@ export type NafisDomainFilter =
   | 'arabic_lang';
 
 export const NAFIS_DOMAIN_LABELS: ReadonlyArray<{ id: NafisDomainFilter; ar: string; en: string }> = [
-  { id: 'all', ar: 'شامل كل المواضيع (9 مجالات)', en: 'All 9 Domains' },
-  { id: 'algebra', ar: 'الجبر والدوال', en: 'Algebra' },
-  { id: 'geometry', ar: 'الهندسة والإحداثيات', en: 'Geometry & Coords' },
-  { id: 'stats', ar: 'الإحصاء والاحتمالات', en: 'Stats & Prob' },
-  { id: 'physics', ar: 'الفيزياء', en: 'Physics' },
-  { id: 'chemistry', ar: 'الكيمياء', en: 'Chemistry' },
-  { id: 'biology', ar: 'الأحياء', en: 'Biology' },
-  { id: 'earth', ar: 'الأرض والفضاء', en: 'Earth & Space' },
-  { id: 'reading', ar: 'القراءة والفهم', en: 'Reading Comp' },
-  { id: 'arabic_lang', ar: 'لغتي (نحو/إملاء/بلاغة)', en: 'Arabic Grammar' },
+  { id: 'all', ar: 'شامل كل مواضيع نافس ثالث متوسط', en: 'All Nafis G9 Domains' },
+  { id: 'science', ar: 'العلوم (حياة + فيزياء + كيمياء + أرض)', en: 'All Science' },
+  { id: 'biology', ar: 'علوم الحياة (خلية/وراثة/أجهزة/بيئة)', en: 'Biology & Life' },
+  { id: 'physics', ar: 'الفيزياء (قوى/طاقة/موجات/كهرباء)', en: 'Physics' },
+  { id: 'chemistry', ar: 'الكيمياء (مادة/جدول دوري/معادلات)', en: 'Chemistry' },
+  { id: 'earth', ar: 'الأرض والفضاء (جيولوجيا/طقس/قمر)', en: 'Earth & Space' },
+  { id: 'math', ar: 'الرياضيات (المجالات الأربعة)', en: 'All Math' },
+  { id: 'numbers', ar: 'الأعداد والعمليات والنسب والأسس', en: 'Numbers & Ops' },
+  { id: 'algebra', ar: 'الجبر والتحليل والدوال', en: 'Algebra' },
+  { id: 'geometry', ar: 'الهندسة والقياس والمجسمات (بأشكال)', en: 'Geometry (Diagrams)' },
+  { id: 'stats', ar: 'الإحصاء والاحتمالات (برسوم بيانية)', en: 'Stats & Prob (Charts)' },
+  { id: 'reading', ar: 'القراءة والفهم والنقد والتذوق', en: 'Reading Comp' },
+  { id: 'arabic_lang', ar: 'لغتي (مفردات/بلاغة/صرف)', en: 'Arabic Language' },
 ];
 
 // Periodic elements pool for Chemistry
@@ -883,13 +887,13 @@ function buildAlgebra(idx: number, qId: string, rng: () => number): GeneratedExa
 
 // ================= 2. GEOMETRY & COORDINATES =================
 function buildGeometryCoords(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const k = idx % 9;
+  const k = idx % 14;
   if (k === 0) {
-    // Slope between two points
-    const x1 = randInt(rng, -6, 6);
-    const y1 = randInt(rng, -6, 6);
-    const dx = pickOne(rng, [1, 2, 3, 4]);
-    const slope = randInt(rng, -4, 5) || 2;
+    // Slope between two points (with coordinate grid diagram)
+    const x1 = randInt(rng, -4, 3);
+    const y1 = randInt(rng, -4, 3);
+    const dx = pickOne(rng, [1, 2, 3]);
+    const slope = randInt(rng, -2, 2) || 2;
     const x2 = x1 + dx;
     const y2 = y1 + slope * dx;
     const { options, correctIndex } = finalizeFourOptions(
@@ -903,7 +907,16 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
       section: 'رياضيات · الهندسة والإحداثيات',
       skillTag: 'الإحداثيات وميل المستقيم',
       difficulty: 'medium',
-      prompt: `ما ميل المستقيم المار بالنقطتين أ(${x1}، ${y1}) و ب(${x2}، ${y2})؟`,
+      prompt: `من الرسم الإحداثي المجاور، ما ميل المستقيم المار بالنقطتين أ(${x1}، ${y1}) و ب(${x2}، ${y2})؟`,
+      figure: {
+        kind: 'coordinate_grid',
+        points: [
+          { x: x1, y: y1, label: `أ(${x1},${y1})`, color: '#0284c7' },
+          { x: x2, y: y2, label: `ب(${x2},${y2})`, color: '#059669' },
+        ],
+        connect: true,
+        caption: 'التمثيل البياني للقطعة أ ب في المستوى الإحداثي',
+      },
       options,
       correctIndex,
       explanation: `الميل = (ص₂ - ص₁) ÷ (س₂ - س₁) = (${y2} - (${y1})) ÷ (${x2} - (${x1})) = ${slope}.`,
@@ -912,10 +925,10 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
   }
   if (k === 1) {
     // Midpoint in coordinate plane
-    const x1 = randInt(rng, -5, 5) * 2;
-    const y1 = randInt(rng, -5, 5) * 2;
-    const x2 = randInt(rng, -5, 5) * 2;
-    const y2 = randInt(rng, -5, 5) * 2;
+    const x1 = randInt(rng, -3, 3) * 2;
+    const y1 = randInt(rng, -3, 3) * 2;
+    const x2 = randInt(rng, -3, 3) * 2;
+    const y2 = randInt(rng, -3, 3) * 2;
     const mx = (x1 + x2) / 2;
     const my = (y1 + y2) / 2;
     const ans = `(${mx}، ${my})`;
@@ -931,7 +944,16 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
       section: 'رياضيات · الهندسة والإحداثيات',
       skillTag: 'نقطة المنتصف',
       difficulty: 'easy',
-      prompt: `ما إحداثيات نقطة المنتصف للقطعة الواصلة بين (${x1}، ${y1}) و (${x2}، ${y2})؟`,
+      prompt: `بالاعتماد على الشكل، ما إحداثيات نقطة المنتصف للقطعة الواصلة بين (${x1}، ${y1}) و (${x2}، ${y2})؟`,
+      figure: {
+        kind: 'coordinate_grid',
+        points: [
+          { x: x1, y: y1, label: `(${x1},${y1})`, color: '#0284c7' },
+          { x: x2, y: y2, label: `(${x2},${y2})`, color: '#059669' },
+        ],
+        connect: true,
+        caption: 'القطعة المستقيمة في المستوى الإحداثي',
+      },
       options,
       correctIndex,
       explanation: `المنتصف = ((س₁ + س₂)/2 ، (ص₁ + ص₂)/2) = (${mx}، ${my}).`,
@@ -939,40 +961,45 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
     };
   }
   if (k === 2) {
-    // Distance formula / Pythagoras
+    // Pythagoras right triangle with SVG diagram
     const triples: Array<[number, number, number]> = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10]];
     const [a0, b0, c0] = pickOne(rng, triples);
     const m = randInt(rng, 1, 4);
-    const x1 = randInt(rng, -4, 4);
-    const y1 = randInt(rng, -4, 4);
-    const x2 = x1 + a0 * m;
-    const y2 = y1 + b0 * m;
-    const dist = c0 * m;
+    const a = a0 * m;
+    const b = b0 * m;
+    const c = c0 * m;
     const { options, correctIndex } = finalizeFourOptions(
       rng,
-      `${dist} وحدات`,
-      buildNumericDistractors(dist, 'وحدات', [m, -m, 2, -2, 3, 4]),
-      'وحدات'
+      `${c} سم`,
+      buildNumericDistractors(c, 'سم', [m, -m, 2, -2, 3, 4]),
+      'سم'
     );
     return {
       id: qId,
       track: 'nafis_g9',
-      section: 'رياضيات · الهندسة والإحداثيات',
-      skillTag: 'المسافة بين نقطتين وفيثاغورس',
+      section: 'رياضيات · الهندسة والقياس',
+      skillTag: 'نظرية فيثاغورس',
       difficulty: 'medium',
-      prompt: `ما المسافة بين النقطتين (${x1}، ${y1}) و (${x2}، ${y2}) في المستوى الإحداثي؟`,
+      prompt: `في المثلث القائم الزاوية الموضح في الشكل، إذا كان طولا ضلعي القائمة ${a} سم و ${b} سم، فما طول الوتر (ج)؟`,
+      figure: {
+        kind: 'right_triangle',
+        aLabel: `${a} سم`,
+        bLabel: `${b} سم`,
+        cLabel: 'ج = ؟',
+        caption: 'مثلث قائم الزاوية (تطبيق نظرية فيثاغورس)',
+      },
       options,
       correctIndex,
-      explanation: `المسافة = √(${a0 * m}² + ${b0 * m}²) = ${dist} وحدات.`,
-      shortcut: 'استفد من ثلاثيات فيثاغورس الشهيرة.',
+      explanation: `وفق فيثاغورس: ج = √(${a}² + ${b}²) = √(${a * a + b * b}) = ${c} سم.`,
+      shortcut: 'استفد من ثلاثيات فيثاغورس الشهيرة (3،4،5) و(5،12،13).',
     };
   }
   if (k === 3) {
-    // Coordinate transformation (reflection or translation)
-    const x = randInt(rng, 1, 9);
-    const y = randInt(rng, 1, 9);
-    const isRefX = rng() > 0.5;
-    if (isRefX) {
+    // Coordinate transformation (reflection, translation, rotation, dilation)
+    const x = randInt(rng, 1, 5);
+    const y = randInt(rng, 1, 5);
+    const mode = idx % 4;
+    if (mode === 0) {
       const { options, correctIndex } = finalizeFourOptions(rng, `(${x}، ${-y})`, [
         `(${-x}، ${y})`,
         `(${-x}، ${-y})`,
@@ -983,40 +1010,109 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
         id: qId,
         track: 'nafis_g9',
         section: 'رياضيات · الهندسة والإحداثيات',
-        skillTag: 'التحويلات الهندسية',
+        skillTag: 'التحويلات الهندسية (الانعكاس)',
         difficulty: 'easy',
-        prompt: `ما صورة النقطة (${x}، ${y}) بالانعكاس حول محور السينات (x)؟`,
+        prompt: `ما صورة النقطة أ(${x}، ${y}) الموضحة في الشكل بالانعكاس حول محور السينات (x)؟`,
+        figure: {
+          kind: 'coordinate_grid',
+          points: [{ x, y, label: `أ(${x},${y})`, color: '#0284c7' }],
+          caption: 'الانعكاس حول محور السينات (x)',
+        },
         options,
         correctIndex,
         explanation: `الانعكاس حول محور السينات يغيّر إشارة الإحداثي الصادي فقط: (س، -ص) = (${x}، ${-y}).`,
         shortcut: 'انعكاس حول س ← اعكس إشارة ص.',
       };
     }
-    const dx = randInt(rng, 2, 6);
-    const dy = randInt(rng, -5, -1);
-    const { options, correctIndex } = finalizeFourOptions(rng, `(${x + dx}، ${y + dy})`, [
-      `(${x - dx}، ${y + dy})`,
-      `(${x + dx}، ${y - dy})`,
-      `(${x + dy}، ${y + dx})`,
-      `(${x}، ${y + dy})`,
+    if (mode === 1) {
+      const dx = randInt(rng, 1, 3);
+      const dy = randInt(rng, -3, -1);
+      const { options, correctIndex } = finalizeFourOptions(rng, `(${x + dx}، ${y + dy})`, [
+        `(${x - dx}، ${y + dy})`,
+        `(${x + dx}، ${y - dy})`,
+        `(${x + dy}، ${y + dx})`,
+        `(${x}، ${y + dy})`,
+      ]);
+      return {
+        id: qId,
+        track: 'nafis_g9',
+        section: 'رياضيات · الهندسة والإحداثيات',
+        skillTag: 'التحويلات الهندسية (الانسحاب)',
+        difficulty: 'easy',
+        prompt: `ما صورة النقطة أ(${x}، ${y}) بعد انسحاب ${dx} وحدات لليمين و${Math.abs(dy)} وحدات للأسفل؟`,
+        figure: {
+          kind: 'coordinate_grid',
+          points: [{ x, y, label: `أ(${x},${y})`, color: '#0284c7' }],
+          caption: 'تحديد موضع النقطة قبل الانسحاب',
+        },
+        options,
+        correctIndex,
+        explanation: `ليمين نجمع مع س، وللأسفل نطرح من ص: (${x}+${dx}، ${y}${dy}) = (${x + dx}، ${y + dy}).`,
+        shortcut: 'يمين (+)، يسار (-)، أعلى (+)، أسفل (-).',
+      };
+    }
+    if (mode === 2) {
+      const { options, correctIndex } = finalizeFourOptions(rng, `(${-x}، ${-y})`, [
+        `(${-y}، ${x})`,
+        `(${y}، ${-x})`,
+        `(${x}، ${-y})`,
+        `(${-x}، ${y})`,
+      ]);
+      return {
+        id: qId,
+        track: 'nafis_g9',
+        section: 'رياضيات · الهندسة والإحداثيات',
+        skillTag: 'التحويلات الهندسية (الدوران)',
+        difficulty: 'medium',
+        prompt: `ما صورة النقطة أ(${x}، ${y}) بدوران 180° حول نقطة الأصل؟`,
+        figure: {
+          kind: 'coordinate_grid',
+          points: [
+            { x, y, label: `أ(${x},${y})`, color: '#0284c7' },
+            { x: 0, y: 0, label: 'م(0,0)', color: '#64748b' },
+          ],
+          connect: true,
+          dashedTransform: true,
+          caption: 'دوران النقطة حول نقطة الأصل 180°',
+        },
+        options,
+        correctIndex,
+        explanation: `الدوران 180° حول الأصل يعكس إشارة الإحداثيين معاً: (-س، -ص) = (${-x}، ${-y}).`,
+        shortcut: 'دوران 180° ← غيّر إشارتي س و ص.',
+      };
+    }
+    // Dilation
+    const sc = pickOne(rng, [2, 3]);
+    const dx1 = randInt(rng, 1, 2);
+    const dy1 = randInt(rng, 1, 2);
+    const { options, correctIndex } = finalizeFourOptions(rng, `(${dx1 * sc}، ${dy1 * sc})`, [
+      `(${dx1 + sc}، ${dy1 + sc})`,
+      `(${dx1 * sc}، ${dy1})`,
+      `(${dx1}، ${dy1 * sc})`,
+      `(${dy1 * sc}، ${dx1 * sc})`,
     ]);
     return {
       id: qId,
       track: 'nafis_g9',
       section: 'رياضيات · الهندسة والإحداثيات',
-      skillTag: 'الانسحاب في المستوى',
-      difficulty: 'easy',
-      prompt: `ما صورة النقطة (${x}، ${y}) بعد انسحاب ${dx} وحدات لليمين و${Math.abs(dy)} وحدات للأسفل؟`,
+      skillTag: 'التحويلات الهندسية (التمدد)',
+      difficulty: 'medium',
+      prompt: `ما صورة النقطة (${dx1}، ${dy1}) بتمدد مركزه نقطة الأصل ومعامل مقياسه ${sc}؟`,
+      figure: {
+        kind: 'coordinate_grid',
+        points: [{ x: dx1, y: dy1, label: `(${dx1},${dy1})`, color: '#0284c7' }],
+        caption: `تمدد بمعامل مقياس k = ${sc}`,
+      },
       options,
       correctIndex,
-      explanation: `ليمين نجمع مع س، وللأسفل نطرح من ص: (${x}+${dx}، ${y}${dy}) = (${x + dx}، ${y + dy}).`,
-      shortcut: 'يمين (+)، يسار (-)، أعلى (+)، أسفل (-).',
+      explanation: `في التمدد نضرب كل إحداثي في معامل المقياس: (${dx1}×${sc}، ${dy1}×${sc}) = (${dx1 * sc}، ${dy1 * sc}).`,
+      shortcut: 'التمدد = اضرب (س، ص) × معامل المقياس.',
     };
   }
   if (k === 4) {
-    // Similarity area scaling
-    const scale = randInt(rng, 2, 6);
-    const smallArea = randInt(rng, 4, 20);
+    // Similarity area scaling with SVG diagram
+    const scale = randInt(rng, 2, 5);
+    const smallArea = randInt(rng, 4, 18);
     const bigArea = smallArea * scale * scale;
     const { options, correctIndex } = finalizeFourOptions(
       rng,
@@ -1027,10 +1123,17 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
     return {
       id: qId,
       track: 'nafis_g9',
-      section: 'رياضيات · الهندسة والإحداثيات',
-      skillTag: 'التشابه والمساحات',
+      section: 'رياضيات · الهندسة والقياس',
+      skillTag: 'تطابق وتشابه المثلثات',
       difficulty: 'hard',
-      prompt: `مضلعان متشابهان معامل التشابه بين أضلاعهما ${scale}. إذا كانت مساحة الأصغر ${smallArea} سم²، فما مساحة الأكبر؟`,
+      prompt: `في الشكل مثلثان متشابهان معامل التشابه بين أضلاعهما ${scale}. إذا كانت مساحة الأصغر ${smallArea} سم²، فما مساحة الأكبر؟`,
+      figure: {
+        kind: 'similar_triangles',
+        scale,
+        smallLabel: `${smallArea} سم²`,
+        bigLabel: '؟ سم²',
+        caption: `مثلثان متشابهان (نسبة الأضلاع 1 : ${scale})`,
+      },
       options,
       correctIndex,
       explanation: `نسبة المساحتين = (${scale})² = ${scale * scale}. إذن مساحة الأكبر = ${smallArea} × ${scale * scale} = ${bigArea} سم².`,
@@ -1038,7 +1141,7 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
     };
   }
   if (k === 5) {
-    // Trig ratio in right triangle
+    // Trig ratio in right triangle with SVG diagram
     const triples: Array<[number, number, number]> = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]];
     const [opp, adj, hyp] = pickOne(rng, triples);
     const fn = pickOne(rng, ['جا (sin)', 'جتا (cos)', 'ظا (tan)'] as const);
@@ -1052,10 +1155,17 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
     return {
       id: qId,
       track: 'nafis_g9',
-      section: 'رياضيات · الهندسة والإحداثيات',
+      section: 'رياضيات · الهندسة والقياس',
       skillTag: 'النسب المثلثية',
       difficulty: 'medium',
-      prompt: `في مثلث قائم الزاوية، المقابل = ${opp} سم، والمجاور = ${adj} سم، والوتر = ${hyp} سم. ما قيمة ${fn}؟`,
+      prompt: `في المثلث القائم الموضح بالشكل (المقابل = ${opp} سم، المجاور = ${adj} سم، الوتر = ${hyp} سم)، ما قيمة ${fn}؟`,
+      figure: {
+        kind: 'right_triangle',
+        aLabel: `${opp} سم`,
+        bLabel: `${adj} سم`,
+        cLabel: `${hyp} سم`,
+        caption: 'مثلث قائم الزاوية لإيجاد النسب المثلثية',
+      },
       options,
       correctIndex,
       explanation: `جا = مقابل/وتر (${opp}/${hyp})، جتا = مجاور/وتر (${adj}/${hyp})، ظا = مقابل/مجاور (${opp}/${adj}).`,
@@ -1063,10 +1173,10 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
     };
   }
   if (k === 6) {
-    // Volume of rectangular prism
-    const l = randInt(rng, 3, 18);
-    const w = randInt(rng, 2, 14);
-    const h = randInt(rng, 2, 12);
+    // Volume of rectangular prism with 3D SVG
+    const l = randInt(rng, 3, 16);
+    const w = randInt(rng, 2, 12);
+    const h = randInt(rng, 2, 10);
     const vol = l * w * h;
     const { options, correctIndex } = finalizeFourOptions(
       rng,
@@ -1077,10 +1187,16 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
     return {
       id: qId,
       track: 'nafis_g9',
-      section: 'رياضيات · الهندسة والإحداثيات',
-      skillTag: 'الحجوم والمجسمات',
+      section: 'رياضيات · الهندسة والقياس',
+      skillTag: 'الحجوم والمجسمات (المنشور)',
       difficulty: 'easy',
-      prompt: `متوازي مستطيلات أبعاده ${l} سم، ${w} سم، و${h} سم. ما حجمه؟`,
+      prompt: `احسب حجم المنشور الرباعي (متوازي المستطيلات) الموضح في الشكل بأبعاده ${l} سم، ${w} سم، و${h} سم:`,
+      figure: {
+        kind: 'solid_3d',
+        shape: 'prism',
+        labels: { a: `l = ${l}`, b: `w = ${w}`, h: `h = ${h}` },
+        caption: 'منشور رباعي (متوازي مستطيلات)',
+      },
       options,
       correctIndex,
       explanation: `الحجم = الطول × العرض × الارتفاع = ${l} × ${w} × ${h} = ${vol} سم³.`,
@@ -1088,8 +1204,8 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
     };
   }
   if (k === 7) {
-    // Interior angle sum of convex polygon
-    const n = randInt(rng, 4, 16);
+    // Interior angle sum of convex polygon with polygon SVG
+    const n = randInt(rng, 5, 10);
     const sum = (n - 2) * 180;
     const { options, correctIndex } = finalizeFourOptions(
       rng,
@@ -1100,43 +1216,399 @@ function buildGeometryCoords(idx: number, qId: string, rng: () => number): Gener
     return {
       id: qId,
       track: 'nafis_g9',
-      section: 'رياضيات · الهندسة والإحداثيات',
+      section: 'رياضيات · الهندسة والقياس',
       skillTag: 'زوايا المضلعات',
       difficulty: 'medium',
-      prompt: `ما مجموع قياسات الزوايا الداخلية لمضلع محدب عدد أضلاعه ${n} ضلعاً؟`,
+      prompt: `ما مجموع قياسات الزوايا الداخلية للمضلع المحدب الموضح بالشكل (${n} أضلاع)؟`,
+      figure: {
+        kind: 'polygon',
+        sides: n,
+        label: `n = ${n}`,
+        caption: `مضلع عدد أضلاعه ${n}`,
+      },
       options,
       correctIndex,
       explanation: `المجموع = (ن - 2) × 180° = (${n} - 2) × 180° = ${sum}°.`,
       shortcut: '(عدد الأضلاع - 2) × 180°.',
     };
   }
-  // k === 8: Circle area / circumference
-  const r = randInt(rng, 2, 25);
-  const askArea = rng() > 0.5;
-  const val = askArea ? r * r : 2 * r;
-  const unit = askArea ? 'سم²' : 'سم';
-  const { options, correctIndex } = finalizeFourOptions(rng, `${val}π ${unit}`, [
-    `${(askArea ? 2 * r : r * r)}π ${unit}`,
-    `${val + r}π ${unit}`,
-    `${val * 2}π ${unit}`,
+  if (k === 8) {
+    // Circle area / circumference with SVG
+    const r = randInt(rng, 2, 20);
+    const askArea = rng() > 0.5;
+    const val = askArea ? r * r : 2 * r;
+    const unit = askArea ? 'سم²' : 'سم';
+    const { options, correctIndex } = finalizeFourOptions(rng, `${val}π ${unit}`, [
+      `${(askArea ? 2 * r : r * r)}π ${unit}`,
+      `${val + r}π ${unit}`,
+      `${val * 2}π ${unit}`,
+    ]);
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الهندسة والقياس',
+      skillTag: 'الدائرة والمحيط والمساحة',
+      difficulty: 'easy',
+      prompt: `من الشكل المجاور، دائرة نصف قطرها ${r} سم. ما ${askArea ? 'مساحتها' : 'طول محيطها'} بدلالة π؟`,
+      figure: {
+        kind: 'circle',
+        radiusLabel: `r = ${r} سم`,
+        mode: 'radius',
+        caption: 'دائرة بنصف قطر معلوم',
+      },
+      options,
+      correctIndex,
+      explanation: askArea ? `المساحة = π × ${r}² = ${val}π سم².` : `المحيط = 2 × π × ${r} = ${val}π سم.`,
+      shortcut: askArea ? 'π نق²' : '2 π نق',
+    };
+  }
+  if (k === 9) {
+    // Angle relationships: complementary, supplementary, or parallel transversal
+    const modePick = idx % 3;
+    if (modePick === 0) {
+      const deg = randInt(rng, 18, 72);
+      const ans = 90 - deg;
+      const { options, correctIndex } = finalizeFourOptions(
+        rng,
+        `${ans}°`,
+        [`${180 - deg}°`, `${deg}°`, `${ans + 15}°`, `${Math.max(5, ans - 10)}°`],
+        '°'
+      );
+      return {
+        id: qId,
+        track: 'nafis_g9',
+        section: 'رياضيات · الهندسة والقياس',
+        skillTag: 'الزوايا المتتامة',
+        difficulty: 'easy',
+        prompt: `الزاويتان في الشكل المجاور متتامتان (مجموعهما 90°). ما قياس الزاوية المجهولة (؟)؟`,
+        figure: {
+          kind: 'angle_pair',
+          mode: 'complementary',
+          givenDeg: deg,
+          caption: 'زاويتان متتامتان تشكلان زاوية قائمة',
+        },
+        options,
+        correctIndex,
+        explanation: `مجموع الزاويتين المتتامتين = 90°. إذن الزاوية المجهولة = 90° - ${deg}° = ${ans}°.`,
+        shortcut: 'متتامتان ← اطرح من 90°.',
+      };
+    }
+    if (modePick === 1) {
+      const deg = randInt(rng, 35, 145);
+      const ans = 180 - deg;
+      const { options, correctIndex } = finalizeFourOptions(
+        rng,
+        `${ans}°`,
+        [`${Math.abs(90 - deg)}°`, `${deg}°`, `${ans + 20}°`, `${Math.max(10, ans - 15)}°`],
+        '°'
+      );
+      return {
+        id: qId,
+        track: 'nafis_g9',
+        section: 'رياضيات · الهندسة والقياس',
+        skillTag: 'الزوايا المتكاملة',
+        difficulty: 'easy',
+        prompt: `الزاويتان في الشكل المجاور متكاملتان على خط مستقيم. ما قياس الزاوية المجهولة (؟)؟`,
+        figure: {
+          kind: 'angle_pair',
+          mode: 'supplementary',
+          givenDeg: deg,
+          caption: 'زاويتان متكاملتان مجموعهما 180°',
+        },
+        options,
+        correctIndex,
+        explanation: `مجموع الزاويتين المتكاملتين = 180°. إذن المجهولة = 180° - ${deg}° = ${ans}°.`,
+        shortcut: 'متكاملتان ← اطرح من 180°.',
+      };
+    }
+    const deg = randInt(rng, 45, 78);
+    const anglePos = rng() > 0.5 ? 'corresponding' : 'alt_interior';
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${deg}°`,
+      [`${180 - deg}°`, `${90 - Math.min(80, deg)}°`, `${deg + 15}°`, `${Math.max(15, deg - 15)}°`],
+      '°'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الهندسة والقياس',
+      skillTag: 'الزوايا المتناظرة والمتبادلة',
+      difficulty: 'medium',
+      prompt: `المستقيمان (م₁) و(م₂) متوازيان يقطعهما قاطع كما في الشكل. ما قياس الزاوية المجهولة (؟) ${anglePos === 'corresponding' ? 'بالتناظر' : 'بالتبادل الداخلي'}؟`,
+      figure: {
+        kind: 'angle_pair',
+        mode: 'parallel_transversal',
+        givenDeg: deg,
+        anglePos,
+        caption: 'مستقيمان متوازيان يقطعهما قاطع',
+      },
+      options,
+      correctIndex,
+      explanation: `الزاويتان ${anglePos === 'corresponding' ? 'المتناظرتان' : 'المتبادلتان داخلياً'} الناتجتان عن توازي مستقيمين متساويتان في القياس = ${deg}°.`,
+      shortcut: 'التوازي يحفظ تساوي المتناظرة والمتبادلة.',
+    };
+  }
+  if (k === 10) {
+    // Cylinder volume with 3D SVG
+    const r = randInt(rng, 2, 8);
+    const h = randInt(rng, 4, 14);
+    const vol = r * r * h;
+    const { options, correctIndex } = finalizeFourOptions(rng, `${vol}π سم³`, [
+      `${2 * r * h}π سم³`,
+      `${r * h}π سم³`,
+      `${vol * 2}π سم³`,
+      `${vol + r * h}π سم³`,
+    ]);
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الهندسة والقياس',
+      skillTag: 'الحجوم والمجسمات (الأسطوانة)',
+      difficulty: 'medium',
+      prompt: `احسب حجم الأسطوانة الموضحة بالشكل بدلالة π (نصف القطر = ${r} سم، الارتفاع = ${h} سم):`,
+      figure: {
+        kind: 'solid_3d',
+        shape: 'cylinder',
+        labels: { r: `r = ${r}`, h: `h = ${h}` },
+        caption: 'أسطوانة دائرية قائمة',
+      },
+      options,
+      correctIndex,
+      explanation: `حجم الأسطوانة = π × نق² × ع = π × ${r}² × ${h} = ${vol}π سم³.`,
+      shortcut: 'V = π r² h.',
+    };
+  }
+  if (k === 11) {
+    // Square pyramid volume with 3D SVG
+    const s = pickOne(rng, [3, 6, 9]);
+    const h = randInt(rng, 4, 12);
+    const vol = Math.round((s * s * h) / 3);
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${vol} سم³`,
+      [`${s * s * h} سم³`, `${vol + s * s} سم³`, `${Math.max(6, vol - h)} سم³`, `${vol * 2} سم³`],
+      'سم³'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الهندسة والقياس',
+      skillTag: 'الحجوم والمجسمات (الهرم)',
+      difficulty: 'hard',
+      prompt: `هرم رباعي قاعدته مربعة طول ضلعها ${s} سم وارتفاعه ${h} سم كما بالشكل. ما حجمه؟`,
+      figure: {
+        kind: 'solid_3d',
+        shape: 'pyramid',
+        labels: { a: `s = ${s}`, h: `h = ${h}` },
+        caption: 'هرم رباعي قائم',
+      },
+      options,
+      correctIndex,
+      explanation: `حجم الهرم = (1/3) × مساحة القاعدة × الارتفاع = (1/3) × ${s * s} × ${h} = ${vol} سم³.`,
+      shortcut: 'V = (1/3) B h (لا تنسَ القسمة على 3).',
+    };
+  }
+  if (k === 12) {
+    // Cone volume with 3D SVG
+    const r = pickOne(rng, [3, 6]);
+    const h = randInt(rng, 4, 15);
+    const vol = Math.round((r * r * h) / 3);
+    const { options, correctIndex } = finalizeFourOptions(rng, `${vol}π سم³`, [
+      `${r * r * h}π سم³`,
+      `${r * h}π سم³`,
+      `${vol * 2}π سم³`,
+      `${Math.max(4, vol - r)}π سم³`,
+    ]);
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الهندسة والقياس',
+      skillTag: 'الحجوم والمجسمات (المخروط)',
+      difficulty: 'hard',
+      prompt: `مخروط دائري قائم نصف قطر قاعدته ${r} سم وارتفاعه ${h} سم كما في الشكل. ما حجمه بدلالة π؟`,
+      figure: {
+        kind: 'solid_3d',
+        shape: 'cone',
+        labels: { r: `r = ${r}`, h: `h = ${h}` },
+        caption: 'مخروط دائري قائم',
+      },
+      options,
+      correctIndex,
+      explanation: `حجم المخروط = (1/3) × π × نق² × ع = (1/3) × π × ${r}² × ${h} = ${vol}π سم³.`,
+      shortcut: 'المخروط = ثُلث حجم الأسطوانة.',
+    };
+  }
+  // k === 13: Sphere surface area with 3D SVG
+  const r = randInt(rng, 2, 10);
+  const sa = 4 * r * r;
+  const { options, correctIndex } = finalizeFourOptions(rng, `${sa}π سم²`, [
+    `${r * r}π سم²`,
+    `${2 * r * r}π سم²`,
+    `${4 * r}π سم²`,
+    `${sa + r * r}π سم²`,
   ]);
   return {
     id: qId,
     track: 'nafis_g9',
-    section: 'رياضيات · الهندسة والإحداثيات',
-    skillTag: 'الدائرة والقطاع',
-    difficulty: 'easy',
-    prompt: `دائرة نصف قطرها ${r} سم. ما ${askArea ? 'مساحتها' : 'طول محيطها'} بدلالة π؟`,
+    section: 'رياضيات · الهندسة والقياس',
+    skillTag: 'المساحة السطحية (الكرة)',
+    difficulty: 'medium',
+    prompt: `ما المساحة السطحية للكرة الموضحة في الشكل إذا كان نصف قطرها ${r} سم (بدلالة π)؟`,
+    figure: {
+      kind: 'solid_3d',
+      shape: 'sphere',
+      labels: { r: `r = ${r}` },
+      caption: 'كرة بنصف قطر معلوم',
+    },
     options,
     correctIndex,
-    explanation: askArea ? `المساحة = π × ${r}² = ${val}π سم².` : `المحيط = 2 × π × ${r} = ${val}π سم.`,
-    shortcut: askArea ? 'π نق²' : '2 π نق',
+    explanation: `المساحة السطحية للكرة = 4 × π × نق² = 4 × π × ${r}² = ${sa}π سم².`,
+    shortcut: 'مساحة الكرة = 4 π نق².',
   };
 }
 
 // ================= 3. STATISTICS & PROBABILITY =================
 function buildStatsProb(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
-  const k = idx % 7;
+  const k = idx % 11;
+  if (k === 7) {
+    // Histogram reading & interpretation with SVG chart
+    const b1 = randInt(rng, 3, 12);
+    const b2 = randInt(rng, 5, 16);
+    const b3 = randInt(rng, 4, 14);
+    const b4 = randInt(rng, 2, 10);
+    const bins = [
+      { label: '0–9', value: b1 },
+      { label: '10–19', value: b2 },
+      { label: '20–29', value: b3 },
+      { label: '30–39', value: b4 },
+    ];
+    const total = b1 + b2 + b3 + b4;
+    const askRange = b2 + b3;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      String(askRange),
+      buildNumericDistractors(askRange, '', [b1, -b4, 2, -2, total - askRange]),
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الإحصاء والاحتمالات',
+      skillTag: 'قراءة المدرج التكراري',
+      difficulty: 'medium',
+      prompt: `من المدرج التكراري الموضح لدرجات الطلاب (إجمالي ${total} طالباً)، كم عدد الطلاب الذين تقع درجاتهم بين 10 و 29؟`,
+      figure: {
+        kind: 'histogram',
+        title: 'المدرج التكراري لتوزيع درجات الطلاب',
+        bins,
+      },
+      options,
+      correctIndex,
+      explanation: `نجمع تكرار الفئة (10–19) وهي ${b2} مع الفئة (20–29) وهي ${b3}: ${b2} + ${b3} = ${askRange} طالباً.`,
+      shortcut: 'اقرأ ارتفاع كل عمود مطلوب ثم اجمع التكرارات.',
+    };
+  }
+  if (k === 8) {
+    // Box-and-Whisker plot (IQR / median / range) with SVG diagram
+    const min = randInt(rng, 4, 14);
+    const q1 = min + randInt(rng, 3, 7);
+    const med = q1 + randInt(rng, 3, 7);
+    const q3 = med + randInt(rng, 3, 8);
+    const max = q3 + randInt(rng, 3, 8);
+    const iqr = q3 - q1;
+    const askIqr = rng() > 0.35;
+    const ans = askIqr ? iqr : max - min;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      String(ans),
+      buildNumericDistractors(ans, '', [2, -2, 4, med - q1, max - q3])
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الإحصاء والاحتمالات',
+      skillTag: 'الصندوق وطرفاه والربيعيات',
+      difficulty: 'medium',
+      prompt: askIqr
+        ? 'من تمثيل الصندوق وطرفيه الموضح بالشكل، ما قيمة المدى الربيعي (IQR)؟'
+        : 'من تمثيل الصندوق وطرفيه الموضح بالشكل، ما قيمة المدى الكلي للبيانات؟',
+      figure: {
+        kind: 'box_plot',
+        title: 'تمثيل الصندوق وطرفاه',
+        min,
+        q1,
+        median: med,
+        q3,
+        max,
+      },
+      options,
+      correctIndex,
+      explanation: askIqr
+        ? `المدى الربيعي = الربيع الأعلى (Q3) - الربيع الأدنى (Q1) = ${q3} - ${q1} = ${iqr}.`
+        : `المدى الكلي = القيمة العظمى - القيمة الصغرى = ${max} - ${min} = ${max - min}.`,
+      shortcut: askIqr ? 'عرض الصندوق = Q3 − Q1.' : 'المدى = أقصى اليمين − أقصى اليسار.',
+    };
+  }
+  if (k === 9) {
+    // Pie chart percentages / central angle / count from total
+    const p1 = pickOne(rng, [25, 30, 35, 40]);
+    const p2 = pickOne(rng, [20, 25]);
+    const p3 = 15;
+    const p4 = 100 - p1 - p2 - p3;
+    const total = pickOne(rng, [100, 200, 400, 600]);
+    const askCount = Math.round((p1 / 100) * total);
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      String(askCount),
+      buildNumericDistractors(askCount, '', [Math.round(total * 0.05), -Math.round(total * 0.05), 10, -10, p1])
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الإحصاء والاحتمالات',
+      skillTag: 'التمثيل بالقطاعات الدائرية',
+      difficulty: 'medium',
+      prompt: `يوضح الرسم بالقطاعات الدائرية توزيع أنشطة ${total} طالب. كم عدد الطلاب المشاركين في النشاط الرياضي (${p1}%)؟`,
+      figure: {
+        kind: 'pie_chart',
+        title: 'توزيع الأنشطة الطلابية',
+        slices: [
+          { label: 'رياضي', pct: p1, color: '#0284c7' },
+          { label: 'علمي', pct: p2, color: '#059669' },
+          { label: 'ثقافي', pct: p3, color: '#d97706' },
+          { label: 'فني', pct: p4, color: '#7c3aed' },
+        ],
+      },
+      options,
+      correctIndex,
+      explanation: `العدد = (${p1} ÷ 100) × ${total} = ${askCount} طالباً.`,
+      shortcut: 'اضرب النسبة المئوية في المجموع الكلي.',
+    };
+  }
+  if (k === 10) {
+    // Fundamental counting principle
+    const shirts = randInt(rng, 3, 6);
+    const pants = randInt(rng, 2, 5);
+    const shoes = randInt(rng, 2, 4);
+    const ways = shirts * pants * shoes;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      String(ways),
+      [String(shirts + pants + shoes), String(shirts * pants), String(ways + shirts), String(Math.max(4, ways - pants))]
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الإحصاء والاحتمالات',
+      skillTag: 'مبدأ العد الأساسي',
+      difficulty: 'easy',
+      prompt: `لدى طالب ${shirts} قمصان، و${pants} بناطيل، و${shoes} أحذية. بكم طريقة مختلفة يمكنه اختيار طقم كامل؟`,
+      options,
+      correctIndex,
+      explanation: `وفق مبدأ العد الأساسي نضرب عدد الخيارات: ${shirts} × ${pants} × ${shoes} = ${ways} طريقة.`,
+      shortcut: 'في الاختيارات المستقلة اضرب الأعداد معاً.',
+    };
+  }
   if (k === 0) {
     // Mean of 5 numbers
     const target = randInt(rng, 8, 30);
@@ -1924,10 +2396,147 @@ function buildArabicLang(idx: number, qId: string, rng: () => number): Generated
   };
 }
 
+// ================= 10. NUMBERS & OPERATIONS =================
+function buildNumbersOps(idx: number, qId: string, rng: () => number): GeneratedExamQuestion {
+  const k = idx % 5;
+  if (k === 0) {
+    // Percentage discount / increase
+    const base = pickOne(rng, [80, 120, 150, 200, 240, 300, 400, 500]);
+    const pct = pickOne(rng, [10, 15, 20, 25, 30]);
+    const isDiscount = rng() > 0.45;
+    const change = Math.round((base * pct) / 100);
+    const finalPrice = isDiscount ? base - change : base + change;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${finalPrice} ريال`,
+      [`${change} ريال`, `${isDiscount ? base + change : base - change} ريال`, `${finalPrice + 10} ريال`, `${Math.max(5, finalPrice - 15)} ريال`],
+      'ريال'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الأعداد والعمليات',
+      skillTag: 'النسبة المئوية (الخصم والزيادة)',
+      difficulty: 'easy',
+      prompt: `سلعة سعرها ${base} ريالاً، طرأ عليها ${isDiscount ? 'خصم' : 'زيادة'} بنسبة ${pct}%. ما السعر الجديد؟`,
+      options,
+      correctIndex,
+      explanation: `مقدار ${isDiscount ? 'الخصم' : 'الزيادة'} = ${base} × (${pct}/100) = ${change}. إذن السعر الجديد = ${base} ${isDiscount ? '-' : '+'} ${change} = ${finalPrice} ريالاً.`,
+      shortcut: `احسب ${pct}% ثم ${isDiscount ? 'اطرحها' : 'أضفها'} للسعر الأصلي.`,
+    };
+  }
+  if (k === 1) {
+    // Scientific notation
+    const coeff = pickOne(rng, [1.2, 2.5, 3.4, 4.8, 6.2, 7.5, 9.1]);
+    const exp = randInt(rng, 3, 6);
+    const expanded = Math.round(coeff * Math.pow(10, exp));
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${coeff} × 10^${exp}`,
+      [`${coeff} × 10^${exp + 1}`, `${coeff} × 10^${exp - 1}`, `${(coeff * 10).toFixed(0)} × 10^${exp}`]
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الأعداد والعمليات',
+      skillTag: 'القوى والأسس والصيغة العلمية',
+      difficulty: 'medium',
+      prompt: `ما الصيغة العلمية الصحيحة للعدد ${expanded.toLocaleString('en-US')} ؟`,
+      options,
+      correctIndex,
+      explanation: `بتحريك الفاصلة العشرية ${exp} خانات لليسار نحصل على ${coeff} × 10^${exp}.`,
+      shortcut: 'اختر عدداً بين 1 و10 وعدّ خطوات تحريك الفاصلة.',
+    };
+  }
+  if (k === 2) {
+    // Direct / inverse proportion
+    const workers = pickOne(rng, [2, 3, 4, 5, 6]);
+    const days = pickOne(rng, [6, 8, 10, 12]);
+    const kVal = workers * days;
+    const workers2 = pickOne(rng, [2, 3, 4, 6].filter((w) => w !== workers && kVal % w === 0).concat([workers * 2]));
+    const ans = kVal % workers2 === 0 ? kVal / workers2 : days / 2;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      `${ans} أيام`,
+      [`${days * 2} أيام`, `${Math.max(1, ans + 2)} أيام`, `${Math.max(1, ans - 1)} أيام`, `${days} أيام`],
+      'أيام'
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الأعداد والعمليات',
+      skillTag: 'التناسب الطردي والعكسي',
+      difficulty: 'medium',
+      prompt: `إذا أنجز ${workers} عمال عملاً في ${days} أيام، ففي كم يوم يُنجز نفس العمل ${workers2} عمال (تناسب عكسي)؟`,
+      options,
+      correctIndex,
+      explanation: `في التناسب العكسي: عدد العمال × الأيام = ثابت. إذن الأيام = (${workers} × ${days}) ÷ ${workers2} = ${ans} أيام.`,
+      shortcut: 'اضرب الطرفين المتقابلين واقسم على الجديد.',
+    };
+  }
+  if (k === 3) {
+    // Square root estimation / value
+    const n = randInt(rng, 6, 20);
+    const sq = n * n;
+    const extra = randInt(rng, 2, 7);
+    const total = n + extra;
+    const { options, correctIndex } = finalizeFourOptions(
+      rng,
+      String(total),
+      buildNumericDistractors(total, '', [1, -1, 2, -2, n])
+    );
+    return {
+      id: qId,
+      track: 'nafis_g9',
+      section: 'رياضيات · الأعداد والعمليات',
+      skillTag: 'الجذور التربيعية والعمليات',
+      difficulty: 'easy',
+      prompt: `ما قيمة المقدار: √${sq} + ${extra} ؟`,
+      options,
+      correctIndex,
+      explanation: `√${sq} = ${n}، وبجمع ${extra} نحصل على ${total}.`,
+      shortcut: 'أوجد الجذر التربيعي أولاً ثم أجرِ الجمع.',
+    };
+  }
+  // k === 4: Reading bar chart data comparison (informational graph literacy)
+  const v1 = randInt(rng, 15, 45);
+  const v2 = randInt(rng, 20, 60);
+  const v3 = randInt(rng, 10, 40);
+  const v4 = randInt(rng, 25, 55);
+  const diff = Math.max(v1, v2, v3, v4) - Math.min(v1, v2, v3, v4);
+  const { options, correctIndex } = finalizeFourOptions(
+    rng,
+    String(diff),
+    buildNumericDistractors(diff, '', [5, -5, 10, -10, 3])
+  );
+  return {
+    id: qId,
+    track: 'nafis_g9',
+    section: 'القراءة · تحليل الرسوم البيانية',
+    skillTag: 'قراءة وتحليل الرسوم المعلوماتية',
+    difficulty: 'medium',
+    prompt: 'وفق الرسم البياني الموضح لعدد الكتب المقروءة في أربعة فصول، ما الفرق بين أعلى فصل وأقل فصل؟',
+    figure: {
+      kind: 'bar_chart',
+      title: 'عدد الكتب المقروءة خلال الفصل الدراسي',
+      bars: [
+        { label: 'فصل أ', value: v1 },
+        { label: 'فصل ب', value: v2 },
+        { label: 'فصل ج', value: v3 },
+        { label: 'فصل د', value: v4 },
+      ],
+    },
+    options,
+    correctIndex,
+    explanation: `أعلى قيمة = ${Math.max(v1, v2, v3, v4)} وأقل قيمة = ${Math.min(v1, v2, v3, v4)}. الفرق = ${diff} كتاباً.`,
+    shortcut: 'اطرح أقصر عمود من أطول عمود.',
+  };
+}
+
 /**
- * Generates a single deterministic Nafis question across ALL 9 domains:
- * 0 Algebra · 1 Geometry/Coords · 2 Stats/Prob · 3 Physics · 4 Chemistry
- * 5 Biology · 6 Earth/Space · 7 Reading · 8 Arabic Grammar/Spelling/Rhetoric
+ * Generates a single deterministic Nafis Grade 9 question across ALL 10 domains:
+ * 0 Algebra · 1 Geometry/Coords (with SVG) · 2 Stats/Prob (with Charts) · 3 Physics
+ * 4 Chemistry · 5 Biology · 6 Earth/Space · 7 Reading · 8 Arabic Lang · 9 Numbers/Ops & Data Graph
  */
 export function getNafisG9QuestionByIndex(
   indexZeroBased: number,
@@ -1939,7 +2548,7 @@ export function getNafisG9QuestionByIndex(
   const qId = formatQId('N9', safeIdx);
   const rng = makeRng(safeIdx + 224737);
 
-  let domain = safeIdx % 9;
+  let domain = safeIdx % 10;
   if (focus === 'algebra') domain = 0;
   else if (focus === 'geometry') domain = 1;
   else if (focus === 'stats') domain = 2;
@@ -1947,12 +2556,13 @@ export function getNafisG9QuestionByIndex(
   else if (focus === 'chemistry') domain = 4;
   else if (focus === 'biology') domain = 5;
   else if (focus === 'earth') domain = 6;
-  else if (focus === 'reading') domain = 7;
+  else if (focus === 'reading') domain = safeIdx % 5 === 0 ? 9 : 7;
   else if (focus === 'arabic_lang') domain = 8;
-  else if (focus === 'math') domain = safeIdx % 3; // 0,1,2
+  else if (focus === 'numbers') domain = 9;
+  else if (focus === 'math') domain = [0, 1, 2, 9][safeIdx % 4];
   else if (focus === 'science') domain = 3 + (safeIdx % 4); // 3,4,5,6
 
-  const subIdx = Math.floor(safeIdx / 9);
+  const subIdx = Math.floor(safeIdx / 10);
   switch (domain) {
     case 0:
       return buildAlgebra(subIdx, qId, rng);
@@ -1970,19 +2580,21 @@ export function getNafisG9QuestionByIndex(
       return buildEarth(subIdx, qId, rng);
     case 7:
       return buildReading(qId, rng);
+    case 9:
+      return buildNumbersOps(focus === 'reading' ? 4 : subIdx, qId, rng);
     default:
       return buildArabicLang(subIdx, qId, rng);
   }
 }
 
-/** Generates a batch of unique unseen Nafis questions with prompt deduplication. */
+/** Generates a batch of unique unseen Nafis questions (up to 200 for PDF booklet export). */
 export function drawNafisG9Batch(
   startCursor: number,
   salt: number,
   count: number,
   focus: NafisDomainFilter = 'all'
 ): { questions: GeneratedExamQuestion[]; nextCursor: number } {
-  const safeCount = Math.max(1, Math.min(50, Math.round(count)));
+  const safeCount = Math.max(1, Math.min(200, Math.round(count)));
   const questions: GeneratedExamQuestion[] = [];
   const seenPrompts = new Set<string>();
   let cursor = startCursor;

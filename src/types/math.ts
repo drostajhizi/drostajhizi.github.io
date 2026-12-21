@@ -212,6 +212,79 @@ export type NafisQuduratFocus = 'all' | 'math' | 'science' | 'reading' | 'quant'
 
 export type NafisQuduratLang = 'ar' | 'en';
 
+export type QuestionFigure =
+  | {
+      kind: 'right_triangle';
+      aLabel: string;
+      bLabel: string;
+      cLabel: string;
+      caption?: string;
+    }
+  | {
+      kind: 'angle_pair';
+      mode: 'complementary' | 'supplementary' | 'parallel_transversal';
+      givenDeg: number;
+      anglePos?: 'corresponding' | 'alt_interior';
+      caption?: string;
+    }
+  | {
+      kind: 'polygon';
+      sides: number;
+      label: string;
+      caption?: string;
+    }
+  | {
+      kind: 'similar_triangles';
+      scale: number;
+      smallLabel: string;
+      bigLabel: string;
+      caption?: string;
+    }
+  | {
+      kind: 'coordinate_grid';
+      points: Array<{ x: number; y: number; label: string; color?: string }>;
+      connect?: boolean;
+      dashedTransform?: boolean;
+      caption?: string;
+    }
+  | {
+      kind: 'circle';
+      radiusLabel: string;
+      mode?: 'radius' | 'diameter';
+      caption?: string;
+    }
+  | {
+      kind: 'solid_3d';
+      shape: 'prism' | 'cylinder' | 'pyramid' | 'cone' | 'sphere';
+      labels: { a?: string; b?: string; h?: string; r?: string };
+      caption?: string;
+    }
+  | {
+      kind: 'histogram';
+      title: string;
+      bins: Array<{ label: string; value: number }>;
+      yLabel?: string;
+    }
+  | {
+      kind: 'box_plot';
+      title: string;
+      min: number;
+      q1: number;
+      median: number;
+      q3: number;
+      max: number;
+    }
+  | {
+      kind: 'pie_chart';
+      title: string;
+      slices: Array<{ label: string; pct: number; color: string }>;
+    }
+  | {
+      kind: 'bar_chart';
+      title: string;
+      bars: Array<{ label: string; value: number; unit?: string; color?: string }>;
+    };
+
 export interface GeneratedExamQuestion {
   id: string;
   track: NafisQuduratTrack;
@@ -220,6 +293,7 @@ export interface GeneratedExamQuestion {
   difficulty: 'easy' | 'medium' | 'hard';
   prompt: string;
   passage?: string;
+  figure?: QuestionFigure;
   comparisonA?: string;
   comparisonB?: string;
   options: [string, string, string, string];

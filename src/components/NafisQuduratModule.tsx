@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clock,
   Database,
+  FileDown,
   Flag,
   Globe,
   Lightbulb,
@@ -30,6 +31,7 @@ import type {
   NafisQuduratFocus,
   NafisQuduratLang,
   NafisQuduratTrack,
+  QuestionFigure,
 } from '../types/math';
 import duroosLogo from '../assets/images/duroos_tajheez_logo_1797686972436.jpg';
 import { SubjectAiTutor } from './SubjectAiTutor';
@@ -51,6 +53,8 @@ import {
   type NafisDomainFilter,
 } from '../data/nafisG9Bank50k';
 import { SmartEvaluatorsPanel } from './SmartEvaluatorsPanel';
+import { QuestionFigureSvg } from './QuestionFigureSvg';
+import { NafisPdfExporterPanel } from './NafisPdfExporterPanel';
 
 interface MistakeEntry {
   key: string;
@@ -60,6 +64,7 @@ interface MistakeEntry {
   section: string;
   prompt: string;
   passage?: string;
+  figure?: QuestionFigure;
   comparisonA?: string;
   comparisonB?: string;
   options: [string, string, string, string];
@@ -298,6 +303,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
   const [quduratTopic, setQuduratTopic] = useState<QuduratTopicFilter>('all');
   const [showSmartTools, setShowSmartTools] = useState<boolean>(false);
   const [showMistakesPanel, setShowMistakesPanel] = useState<boolean>(false);
+  const [showPdfPanel, setShowPdfPanel] = useState<boolean>(false);
   const [mistakes, setMistakes] = useState<MistakeEntry[]>(() => loadMistakes());
   const [mistakeTrackFilter, setMistakeTrackFilter] = useState<'all' | 'qudurat' | 'nafis'>('all');
   const [mistakeSkillFilter, setMistakeSkillFilter] = useState<string>('all');
@@ -416,6 +422,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
             section: q.section,
             prompt: q.prompt,
             passage: q.passage,
+            figure: q.figure,
             comparisonA: q.comparisonA,
             comparisonB: q.comparisonB,
             options: [...q.options] as [string, string, string, string],
@@ -699,6 +706,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
       difficulty: 'medium',
       prompt: m.prompt,
       passage: m.passage,
+      figure: m.figure,
       comparisonA: m.comparisonA,
       comparisonB: m.comparisonB,
       options: m.options,
@@ -810,10 +818,31 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                {track === 'nafis_g9' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPdfPanel((s) => !s);
+                      setShowMistakesPanel(false);
+                      setShowSmartTools(false);
+                      setShowCoach(false);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                      showPdfPanel
+                        ? 'border-sky-600 bg-sky-600 text-white'
+                        : 'border-sky-400/60 bg-sky-50 dark:bg-sky-950/35 text-sky-700 dark:text-sky-300 hover:bg-sky-100'
+                    }`}
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    <span>{uiAr ? 'ملزمة PDF (100 / 150 سؤال)' : 'PDF Booklet (100/150)'}</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
                     setShowMistakesPanel((s) => !s);
+                    setShowPdfPanel(false);
                     setShowSmartTools(false);
                     setShowCoach(false);
                   }}
@@ -835,6 +864,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                   type="button"
                   onClick={() => {
                     setShowSmartTools((s) => !s);
+                    setShowPdfPanel(false);
                     setShowMistakesPanel(false);
                     setShowCoach(false);
                   }}
@@ -858,6 +888,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                   type="button"
                   onClick={() => {
                     setShowCoach((s) => !s);
+                    setShowPdfPanel(false);
                     setShowSmartTools(false);
                     setShowMistakesPanel(false);
                   }}
@@ -897,6 +928,14 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                 )}
               </div>
             </div>
+
+            {showPdfPanel && track === 'nafis_g9' && (
+              <NafisPdfExporterPanel
+                lang={lang}
+                defaultDomain={nafisDomain}
+                onRecordHistory={onRecordHistory}
+              />
+            )}
 
             {showMistakesPanel && (
               <div className="mb-6 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 p-4 sm:p-5 space-y-4">
@@ -1025,6 +1064,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                         <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-relaxed">
                           {m.prompt}
                         </p>
+                        {m.figure && <QuestionFigureSvg figure={m.figure} />}
                         {m.comparisonA && m.comparisonB && (
                           <div className="text-xs text-slate-600 dark:text-slate-300">
                             الأولى: <strong>{m.comparisonA}</strong> | الثانية: <strong>{m.comparisonB}</strong>
@@ -1439,8 +1479,8 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                   <div className="space-y-1.5 pt-1 border-t border-emerald-200/60 dark:border-emerald-900/60">
                     <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
                       {uiAr
-                        ? 'اختر المجال الدقيق من بين جميع مواضيع نافس (أو اتركه شاملاً لجميع المجالات الـ 9):'
-                        : 'Filter by exact Nafis domain (or keep All 9 Domains):'}
+                        ? 'اختر المجال الدقيق من مواضيع نافس ثالث متوسط (علوم • رياضيات بأشكال ورسوم • قراءة ونقد وتذوق):'
+                        : 'Filter by Nafis Grade 9 domain (Science, Math with diagrams, Reading):'}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {NAFIS_DOMAIN_LABELS.map((dom) => {
@@ -1680,6 +1720,9 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
               <span className="hidden sm:inline">{isExamRtl ? 'مراجعة' : 'Flag'}</span>
             </button>
           </div>
+
+          {/* Geometry / Statistics SVG Diagram (when present) */}
+          {currentQ.figure && <QuestionFigureSvg figure={currentQ.figure} />}
 
           {/* Qudurat Quantity Comparison Side-by-Side Box */}
           {currentQ.comparisonA && currentQ.comparisonB && (
@@ -2029,6 +2072,8 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
                 <div className="mt-2 text-sm font-bold text-slate-900 dark:text-white leading-relaxed">
                   {q.prompt}
                 </div>
+
+                {q.figure && <QuestionFigureSvg figure={q.figure} />}
 
                 {q.comparisonA && q.comparisonB && (
                   <div className="mt-2 flex flex-wrap gap-3 text-xs font-math text-slate-700 dark:text-slate-200">

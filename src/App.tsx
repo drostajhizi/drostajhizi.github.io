@@ -58,7 +58,7 @@ import { VisitorCounterFooter } from './components/VisitorCounterFooter';
 
 const STORAGE_KEYS = {
   lang: 'mathpro_lang_v2',
-  theme: 'mathpro_theme_v2',
+  theme: 'mathpro_theme_v3',
   rounding: 'mathpro_rounding_v2',
   user: 'mathpro_user_v2',
   history: 'mathpro_history_v2',
@@ -82,9 +82,9 @@ export default function App() {
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.theme);
-      return saved === 'light' ? false : true;
+      return saved === 'dark';
     } catch {
-      return true;
+      return false;
     }
   });
   const [rounding, setRounding] = useState<RoundingMode>(() => {
