@@ -1775,14 +1775,14 @@ export function getQuduratQuestionByIndex(
     : buildQuduratVerbal(half, qId, rng);
 }
 
-/** Generates a batch of unique unseen Qudurat questions starting from cursor. */
+/** Generates a batch of unique unseen Qudurat questions (up to 200 for PDF booklet export). */
 export function drawQuduratBatch(
   startCursor: number,
   salt: number,
   count: number,
   focus: QuduratTopicFilter = 'all'
 ): { questions: GeneratedExamQuestion[]; nextCursor: number } {
-  const safeCount = Math.max(1, Math.min(50, Math.round(count)));
+  const safeCount = Math.max(1, Math.min(200, Math.round(count)));
   const questions: GeneratedExamQuestion[] = [];
   const seenPrompts = new Set<string>();
   let cursor = startCursor;

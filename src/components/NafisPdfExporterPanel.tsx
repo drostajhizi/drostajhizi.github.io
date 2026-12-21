@@ -16,11 +16,18 @@ import {
   NAFIS_DOMAIN_LABELS,
   type NafisDomainFilter,
 } from '../data/nafisG9Bank50k';
+import {
+  drawQuduratBatch,
+  QUDURAT_TOPIC_LABELS,
+  type QuduratTopicFilter,
+} from '../data/quduratBank50k';
 import { renderQuestionFigureSvgString } from './QuestionFigureSvg';
 
 interface NafisPdfExporterPanelProps {
   lang: LangCode;
+  examTrack?: 'nafis_g9' | 'qudurat';
   defaultDomain?: NafisDomainFilter;
+  defaultQuduratTopic?: QuduratTopicFilter;
   onRecordHistory?: (category: string, query: string, result: string) => void;
 }
 
@@ -85,6 +92,19 @@ function buildQuestionCardHtml(
   const figureHtml = imgDataUrl
     ? `<div style="margin:8px 0;text-align:center;"><img src="${imgDataUrl}" alt="" style="display:inline-block;max-width:295px;max-height:165px;width:auto;height:auto;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;" /></div>`
     : '';
+  const comparisonHtml =
+    q.comparisonA && q.comparisonB
+      ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0;">
+          <div style="border:1px solid #bae6fd;background:#f0f9ff;border-radius:7px;padding:6px 8px;text-align:center;">
+            <div style="font-size:9.5px;font-weight:700;color:#0369a1;">القيمة الأولى</div>
+            <div style="font-size:12px;font-weight:800;color:#0f172a;margin-top:2px;">${escHtml(q.comparisonA)}</div>
+          </div>
+          <div style="border:1px solid #a7f3d0;background:#ecfdf5;border-radius:7px;padding:6px 8px;text-align:center;">
+            <div style="font-size:9.5px;font-weight:700;color:#047857;">القيمة الثانية</div>
+            <div style="font-size:12px;font-weight:800;color:#0f172a;margin-top:2px;">${escHtml(q.comparisonB)}</div>
+          </div>
+        </div>`
+      : '';
   const optionsHtml = q.options
     .map(
       (opt, idx) =>
@@ -103,6 +123,7 @@ function buildQuestionCardHtml(
       </div>
       ${passageHtml}
       <div style="font-size:12.5px;font-weight:700;color:#0f172a;line-height:1.6;margin-bottom:6px;">${escHtml(q.prompt)}</div>
+      ${comparisonHtml}
       ${figureHtml}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px;">
         ${optionsHtml}
@@ -118,7 +139,7 @@ function paginateQuestions(qs: GeneratedExamQuestion[]): GeneratedExamQuestion[]
   const maxWeight = 100;
 
   for (const q of qs) {
-    const w = q.figure ? 33 : q.passage ? 30 : 19;
+    const w = q.figure ? 33 : q.passage ? 30 : q.comparisonA ? 25 : 19;
     if (current.length > 0 && weight + w > maxWeight) {
       pages.push(current);
       current = [];
@@ -133,12 +154,16 @@ function paginateQuestions(qs: GeneratedExamQuestion[]): GeneratedExamQuestion[]
 
 export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
   lang,
+  examTrack = 'nafis_g9',
   defaultDomain = 'all',
+  defaultQuduratTopic = 'all',
   onRecordHistory,
 }) => {
   const isAr = lang === 'ar';
+  const isQudurat = examTrack === 'qudurat';
   const [questionCount, setQuestionCount] = useState<50 | 100 | 150>(100);
   const [domain, setDomain] = useState<NafisDomainFilter>(defaultDomain);
+  const [qudTopic, setQudTopic] = useState<QuduratTopicFilter>(defaultQuduratTopic);
   const [includeAnswers, setIncludeAnswers] = useState<boolean>(true);
   const [includeExplanations, setIncludeExplanations] = useState<boolean>(true);
   const [seedOffset, setSeedOffset] = useState<number>(() => Math.floor(Math.random() * 50000));
@@ -157,13 +182,20 @@ export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
   }, [defaultDomain]);
 
   useEffect(() => {
+    setQudTopic(defaultQuduratTopic);
+  }, [defaultQuduratTopic]);
+
+  useEffect(() => {
     return () => {
       if (downloadUrl) URL.revokeObjectURL(downloadUrl);
     };
   }, [downloadUrl]);
 
-  const domainLabel =
-    NAFIS_DOMAIN_LABELS.find((d) => d.id === domain)?.ar || 'شامل كل مواضيع نافس ثالث متوسط';
+  const activeTopicKey = isQudurat ? qudTopic : domain;
+  const domainLabel = isQudurat
+    ? QUDURAT_TOPIC_LABELS.find((d) => d.id === qudTopic)?.ar || 'شامل كمي + لفظي'
+    : NAFIS_DOMAIN_LABELS.find((d) => d.id === domain)?.ar || 'شامل كل مواضيع نافس ثالث متوسط';
+  const trackTitleAr = isQudurat ? 'القدرات العامة (كمي ولفظي)' : 'نافس — ثالث متوسط';
 
   const handleGeneratePdf = async () => {
     setGenerating(true);
@@ -203,7 +235,9 @@ export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
     iframeDoc.close();
 
     try {
-      const batch = drawNafisG9Batch(seedOffset, (seedOffset % 997) + 17, questionCount, domain);
+      const batch = isQudurat
+        ? drawQuduratBatch(seedOffset, (seedOffset % 997) + 17, questionCount, qudTopic)
+        : drawNafisG9Batch(seedOffset, (seedOffset % 997) + 17, questionCount, domain);
       const questions = batch.questions;
       lastQuestionsRef.current = questions;
 
@@ -276,27 +310,37 @@ export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
       const coverHtml = `
         <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:3px solid #0284c7;border-radius:18px;padding:40px;background:linear-gradient(180deg,#f0f9ff 0%,#ffffff 60%,#ecfdf5 100%);">
           <div style="display:inline-block;padding:6px 18px;background:#0284c7;color:#ffffff;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:22px;">منصة دروس-تجهزي التعليمية</div>
-          <h1 style="font-size:32px;font-weight:800;color:#0f172a;margin:0 0 12px;line-height:1.4;">ملزمة اختبارات نافس — ثالث متوسط</h1>
+          <h1 style="font-size:32px;font-weight:800;color:#0f172a;margin:0 0 12px;line-height:1.4;">ملزمة اختبارات ${escHtml(trackTitleAr)}</h1>
           <h2 style="font-size:20px;font-weight:700;color:#0369a1;margin:0 0 28px;">${escHtml(domainLabel)}</h2>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;max-width:560px;margin:10px 0 32px;">
+          <div style="display:grid;grid-template-columns:repeat(${figCount > 0 ? 3 : 2},1fr);gap:14px;width:100%;max-width:560px;margin:10px 0 32px;">
             <div style="background:#ffffff;border:1px solid #bae6fd;border-radius:12px;padding:16px;">
               <div style="font-size:26px;font-weight:800;color:#0284c7;">${questions.length}</div>
               <div style="font-size:12px;color:#475569;margin-top:4px;">سؤالاً متنوعاً</div>
             </div>
-            <div style="background:#ffffff;border:1px solid #a7f3d0;border-radius:12px;padding:16px;">
-              <div style="font-size:26px;font-weight:800;color:#059669;">${figCount}</div>
-              <div style="font-size:12px;color:#475569;margin-top:4px;">شكلاً ورسمة بيانية</div>
-            </div>
+            ${
+              figCount > 0
+                ? `<div style="background:#ffffff;border:1px solid #a7f3d0;border-radius:12px;padding:16px;">
+                    <div style="font-size:26px;font-weight:800;color:#059669;">${figCount}</div>
+                    <div style="font-size:12px;color:#475569;margin-top:4px;">شكلاً ورسمة بيانية</div>
+                  </div>`
+                : ''
+            }
             <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:16px;">
               <div style="font-size:26px;font-weight:800;color:#0f172a;">${totalPages}</div>
               <div style="font-size:12px;color:#475569;margin-top:4px;">صفحة A4 جاهزة</div>
             </div>
           </div>
           <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:18px 24px;max-width:560px;text-align:right;font-size:13px;line-height:1.9;color:#334155;">
-            <div style="font-weight:700;color:#0f172a;margin-bottom:6px;">تشمل الملزمة وفق الإطار المعتمد لنافس ثالث متوسط:</div>
-            <div>• <strong>العلوم:</strong> علوم الحياة (خلية، وراثة، أجهزة، بيئة)، العلوم الفيزيائية، علوم الأرض والفضاء.</div>
-            <div>• <strong>الرياضيات:</strong> الأعداد والعمليات، الجبر والتحليل، الهندسة والقياس والمجسمات (بأشكال مرسومة)، الإحصاء والاحتمالات (برسوم بيانية).</div>
-            <div>• <strong>القراءة (لغتي):</strong> المفردات، الفهم القرائي المباشر والضمني، النقد والتذوق الأدبي، والرسوم المعلوماتية.</div>
+            ${
+              isQudurat
+                ? `<div style="font-weight:700;color:#0f172a;margin-bottom:6px;">تشمل الملزمة أقسام اختبار القدرات العامة:</div>
+                  <div>• <strong>القسم الكمي:</strong> النسب والمئوية، السرعة والمسافة، الهندسة، الجبر والمعادلات، الإحصاء والاحتمالات، ومقارنات القيمة الأولى والثانية.</div>
+                  <div>• <strong>القسم اللفظي:</strong> التناظر اللفظي، إكمال الجمل، الخطأ السياقي، استيعاب المقروء، والارتباط والاختلاف.</div>`
+                : `<div style="font-weight:700;color:#0f172a;margin-bottom:6px;">تشمل الملزمة وفق الإطار المعتمد لنافس ثالث متوسط:</div>
+                  <div>• <strong>العلوم:</strong> علوم الحياة (خلية، وراثة، أجهزة، بيئة)، العلوم الفيزيائية، علوم الأرض والفضاء.</div>
+                  <div>• <strong>الرياضيات:</strong> الأعداد والعمليات، الجبر والتحليل، الهندسة والقياس والمجسمات (بأشكال مرسومة)، الإحصاء والاحتمالات (برسوم بيانية).</div>
+                  <div>• <strong>القراءة (لغتي):</strong> المفردات، الفهم القرائي المباشر والضمني، النقد والتذوق الأدبي، والرسوم المعلوماتية.</div>`
+            }
             ${includeAnswers ? '<div style="margin-top:6px;color:#059669;font-weight:700;">✔ تتضمن نموذج الإجابة الكامل في نهاية الملزمة.</div>' : ''}
           </div>
           <div style="margin-top:34px;font-size:12px;color:#64748b;">تاريخ الإصدار: ${escHtml(dateStr)} · drostajhizi.github.io</div>
@@ -314,7 +358,7 @@ export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
         const pageHtml = `
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0284c7;padding-bottom:6px;margin-bottom:10px;font-size:11px;color:#334155;">
-              <span style="font-weight:800;color:#0369a1;">دروس-تجهزي | ملزمة نافس ثالث متوسط (${escHtml(domainLabel)})</span>
+              <span style="font-weight:800;color:#0369a1;">دروس-تجهزي | ملزمة ${escHtml(trackTitleAr)} (${escHtml(domainLabel)})</span>
               <span style="font-weight:600;">${questions.length} سؤال</span>
             </div>
             ${cardsHtml}
@@ -356,7 +400,7 @@ export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #059669;padding-bottom:6px;margin-bottom:10px;">
               <span style="font-size:14px;font-weight:800;color:#047857;">نموذج الإجابة ${includeExplanations ? 'والشرح المختصر ' : ''}(${aIdx + 1}/${answerPages.length})</span>
-              <span style="font-size:11px;color:#475569;">نافس ثالث متوسط</span>
+              <span style="font-size:11px;color:#475569;">${escHtml(trackTitleAr)}</span>
             </div>
             ${bodyHtml}
           </div>
@@ -371,7 +415,8 @@ export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
       const blob = pdf.output('blob');
       if (downloadUrl) URL.revokeObjectURL(downloadUrl);
       const url = URL.createObjectURL(blob);
-      const safeName = `nafis_g9_${domain}_${questions.length}_questions.pdf`;
+      const prefix = isQudurat ? 'qudurat' : 'nafis_g9';
+      const safeName = `${prefix}_${activeTopicKey}_${questions.length}_questions.pdf`;
 
       setDownloadUrl(url);
       setFileName(safeName);
@@ -384,7 +429,7 @@ export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
       });
 
       onRecordHistory?.(
-        isAr ? 'ملزمة PDF نافس' : 'Nafis PDF Booklet',
+        isAr ? (isQudurat ? 'ملزمة PDF القدرات' : 'ملزمة PDF نافس') : isQudurat ? 'Qudurat PDF Booklet' : 'Nafis PDF Booklet',
         `${domainLabel} (${questions.length})`,
         `${totalPages} صفحة · ${formatBytes(blob.size)}`
       );
@@ -406,7 +451,9 @@ export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
     const questions =
       lastQuestionsRef.current.length > 0
         ? lastQuestionsRef.current
-        : drawNafisG9Batch(seedOffset, (seedOffset % 997) + 17, questionCount, domain).questions;
+        : isQudurat
+          ? drawQuduratBatch(seedOffset, (seedOffset % 997) + 17, questionCount, qudTopic).questions
+          : drawNafisG9Batch(seedOffset, (seedOffset % 997) + 17, questionCount, domain).questions;
 
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
@@ -430,7 +477,7 @@ export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
     const doc = iframe.contentWindow?.document;
     if (!doc) return;
     doc.open();
-    doc.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>ملزمة نافس ثالث متوسط (${questions.length} سؤال)</title><style>body{font-family:system-ui,-apple-system,Tahoma,Arial,sans-serif;padding:18px;color:#0f172a;}@media print{body{padding:0;}}</style></head><body><h2 style="text-align:center;color:#0369a1;margin-bottom:14px;">ملزمة اختبارات نافس — ثالث متوسط (${questions.length} سؤال)</h2>${cards}</body></html>`);
+    doc.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>ملزمة ${escHtml(trackTitleAr)} (${questions.length} سؤال)</title><style>body{font-family:system-ui,-apple-system,Tahoma,Arial,sans-serif;padding:18px;color:#0f172a;}@media print{body{padding:0;}}</style></head><body><h2 style="text-align:center;color:#0369a1;margin-bottom:14px;">ملزمة اختبارات ${escHtml(trackTitleAr)} (${questions.length} سؤال)</h2>${cards}</body></html>`);
     doc.close();
     setTimeout(() => {
       iframe.contentWindow?.focus();
@@ -447,14 +494,16 @@ export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
             <FileDown className="h-5 w-5 text-sky-600 dark:text-sky-400" />
             <span>
               {isAr
-                ? 'إنشاء وتحميل ملزمة PDF (50 / 100 / 150 سؤال) لنافس ثالث متوسط'
-                : 'Export Printable PDF Booklet (50 / 100 / 150 Qs)'}
+                ? `إنشاء وتحميل ملزمة PDF (50 / 100 / 150 سؤال) لـ ${trackTitleAr}`
+                : `Export Printable PDF Booklet (50 / 100 / 150 Qs)`}
             </span>
           </h3>
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
             {isAr
-              ? 'ينشئ لك النظام ملف PDF جاهز للطباعة مع الأشكال الهندسية والرسوم البيانية المرسومة (مدرج تكراري، صندوق وطرفاه، قطاعات دائرية، مجسمات، مثلثات وإحداثيات) ونموذج الإجابة، ويعطيك رابط تحميل مباشر فوراً.'
-              : 'Generates a real downloadable A4 PDF booklet including drawn geometry figures, statistical charts, and an optional answer key with a direct download link.'}
+              ? isQudurat
+                ? 'ينشئ لك النظام ملف PDF جاهز للطباعة لأسئلة القدرات العامة (كمي ولفظي ومقارنات القيمة الأولى والثانية) مع نموذج الإجابة والشرح المختصر، ويعطيك رابط تحميل مباشر فوراً.'
+                : 'ينشئ لك النظام ملف PDF جاهز للطباعة مع الأشكال الهندسية والرسوم البيانية المرسومة (مدرج تكراري، صندوق وطرفاه، قطاعات دائرية، مجسمات، مثلثات وإحداثيات) ونموذج الإجابة، ويعطيك رابط تحميل مباشر فوراً.'
+              : 'Generates a real downloadable A4 PDF booklet with an optional answer key and direct download link.'}
           </p>
         </div>
         <button
@@ -493,19 +542,33 @@ export const NafisPdfExporterPanel: React.FC<NafisPdfExporterPanelProps> = ({
 
         <label className="space-y-1.5">
           <span className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
-            {isAr ? 'المادة / المجال' : 'Subject / Domain'}
+            {isAr ? (isQudurat ? 'قسم / موضوع القدرات' : 'المادة / المجال') : 'Subject / Domain'}
           </span>
-          <select
-            value={domain}
-            onChange={(e) => setDomain(e.target.value as NafisDomainFilter)}
-            className="h-9 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:border-sky-500 focus:outline-none"
-          >
-            {NAFIS_DOMAIN_LABELS.map((d) => (
-              <option key={d.id} value={d.id}>
-                {isAr ? d.ar : d.en}
-              </option>
-            ))}
-          </select>
+          {isQudurat ? (
+            <select
+              value={qudTopic}
+              onChange={(e) => setQudTopic(e.target.value as QuduratTopicFilter)}
+              className="h-9 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:border-sky-500 focus:outline-none"
+            >
+              {QUDURAT_TOPIC_LABELS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {isAr ? d.ar : d.en}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <select
+              value={domain}
+              onChange={(e) => setDomain(e.target.value as NafisDomainFilter)}
+              className="h-9 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:border-sky-500 focus:outline-none"
+            >
+              {NAFIS_DOMAIN_LABELS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {isAr ? d.ar : d.en}
+                </option>
+              ))}
+            </select>
+          )}
         </label>
 
         <div className="flex flex-col justify-end gap-1.5 text-xs text-slate-700 dark:text-slate-200">

@@ -818,7 +818,7 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                {track === 'nafis_g9' && (
+                {(track === 'nafis_g9' || track === 'qudurat') && (
                   <button
                     type="button"
                     onClick={() => {
@@ -929,10 +929,12 @@ export const NafisQuduratModule: React.FC<NafisQuduratModuleProps> = ({
               </div>
             </div>
 
-            {showPdfPanel && track === 'nafis_g9' && (
+            {showPdfPanel && (track === 'nafis_g9' || track === 'qudurat') && (
               <NafisPdfExporterPanel
                 lang={lang}
+                examTrack={track}
                 defaultDomain={nafisDomain}
+                defaultQuduratTopic={quduratTopic}
                 onRecordHistory={onRecordHistory}
               />
             )}
