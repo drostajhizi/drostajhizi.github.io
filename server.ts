@@ -3553,6 +3553,469 @@ app.post('/api/ai/topic-quiz', aiRateLimitMiddleware, async (req, res) => {
   }
 });
 
+// ===== Subject-Locked Free Educational Visual Generator (SVG Infographic / Diagram, max 4/day per IP) =====
+const VALID_VISUAL_SUBJECTS = new Set([
+  'math',
+  'arabic',
+  'english',
+  'physics',
+  'chemistry',
+  'biology',
+  'science',
+  'nafis',
+  'qudurat',
+] as const);
+type VisualSubject =
+  | 'math'
+  | 'arabic'
+  | 'english'
+  | 'physics'
+  | 'chemistry'
+  | 'biology'
+  | 'science'
+  | 'nafis'
+  | 'qudurat';
+
+const VISUAL_SUBJECT_META: Record<
+  VisualSubject,
+  { nameAr: string; nameEn: string; scopeEn: string; accent: string; accentLight: string }
+> = {
+  math: {
+    nameAr: 'الرياضيات',
+    nameEn: 'Mathematics',
+    scopeEn: 'arithmetic, algebra, equations, polynomials, functions, graphs, geometry shapes, angles, triangles, circles, solids, trigonometry, calculus, vectors, probability, and statistics',
+    accent: '#0284c7',
+    accentLight: '#e0f2fe',
+  },
+  arabic: {
+    nameAr: 'لغتي / اللغة العربية',
+    nameEn: 'Arabic Language (Lughati)',
+    scopeEn: 'Arabic grammar (النحو والإعراب), sentence structures, morphology (الصرف), rhetoric (البلاغة), spelling/hamza rules (الإملاء), reading comprehension mind maps, prosody (العروض), and literary analysis',
+    accent: '#059669',
+    accentLight: '#d1fae5',
+  },
+  english: {
+    nameAr: 'اللغة الإنجليزية',
+    nameEn: 'English Language',
+    scopeEn: 'English grammar timelines (12 tenses), parts of speech, conditionals, passive voice, sentence structure, vocabulary mind maps, essays/writing frameworks, reading strategies, TOEFL/STEP/IELTS diagrams',
+    accent: '#4f46e5',
+    accentLight: '#e0e7ff',
+  },
+  physics: {
+    nameAr: 'الفيزياء',
+    nameEn: 'Physics',
+    scopeEn: 'kinematics, forces, Newton laws, free-body diagrams, friction, energy, momentum, waves, optics/rays, sound, electricity, series/parallel circuits, magnetism, thermodynamics, and modern physics',
+    accent: '#0891b2',
+    accentLight: '#cffafe',
+  },
+  chemistry: {
+    nameAr: 'الكيمياء',
+    nameEn: 'Chemistry',
+    scopeEn: 'atomic structure, Bohr models, periodic table trends, ionic/covalent bonding, chemical equations, states of matter, mixtures/solutions, acids/bases pH scale, electrochemistry, and organic chemistry diagrams',
+    accent: '#d97706',
+    accentLight: '#fef3c7',
+  },
+  biology: {
+    nameAr: 'الأحياء',
+    nameEn: 'Biology',
+    scopeEn: 'plant and animal cells, organelles, mitosis/meiosis, DNA/RNA/genetics, Punnett squares, human body systems (digestive, respiratory, circulatory, nervous), photosynthesis, food webs/chains, and taxonomy',
+    accent: '#16a34a',
+    accentLight: '#dcfce7',
+  },
+  science: {
+    nameAr: 'العلوم العامة',
+    nameEn: 'General Science',
+    scopeEn: 'biology (cells, genetics, body systems, ecology), physics (motion, forces, energy, waves, circuits), chemistry (matter, atoms, bonds, reactions), earth science (Earth layers, tectonic plates, rock cycle, water cycle), weather, and astronomy (solar system, moon phases, eclipses)',
+    accent: '#0d9488',
+    accentLight: '#ccfbf1',
+  },
+  nafis: {
+    nameAr: 'اختبار نافس الوطني',
+    nameEn: 'Saudi Nafis Exam',
+    scopeEn: 'Grade 3/6/9/12 Nafis topics across Mathematics (numbers, algebra, geometry shapes, statistics charts), Science (life science, physical science, earth & space), and Reading comprehension frameworks/graphic organizers',
+    accent: '#2563eb',
+    accentLight: '#dbeafe',
+  },
+  qudurat: {
+    nameAr: 'اختبار القدرات العامة',
+    nameEn: 'Saudi Qudurat (GAT) Exam',
+    scopeEn: 'Quantitative (geometry shortcuts, triangles, circles, percentages, ratios, algebra, statistics, quantitative comparison) and Verbal (verbal analogy maps, sentence completion, contextual error, reading comprehension, odd one out) diagrams',
+    accent: '#7c3aed',
+    accentLight: '#ede9fe',
+  },
+};
+
+const ALLOWED_VISUAL_KEYS = new Set(['subject', 'prompt', 'aspectRatio', 'lang', 'context']);
+const VISUAL_ASPECT_DIMS: Record<string, { w: number; h: number }> = {
+  '1:1': { w: 800, h: 800 },
+  '4:3': { w: 800, h: 600 },
+  '16:9': { w: 960, h: 540 },
+};
+
+const VISUAL_GATE_SCHEMA = {
+  type: 'object',
+  properties: {
+    allowed: {
+      type: 'boolean',
+      description: 'True ONLY if the requested educational diagram/image belongs directly to the specified school subject and is safe/educational.',
+    },
+    reasonAr: {
+      type: 'string',
+      description: 'Concise Arabic explanation (1 sentence). If rejected, politely specify which subject this visual belongs to or that only educational visuals for this subject are allowed.',
+    },
+    reasonEn: {
+      type: 'string',
+      description: 'Concise English explanation (1 sentence).',
+    },
+    title: {
+      type: 'string',
+      description: 'Clean short title for the diagram in the requested language.',
+    },
+    designPlan: {
+      type: 'string',
+      description: 'Brief layout plan (sections, shapes, labels, colors) for drawing a textbook-grade vector SVG diagram.',
+    },
+  },
+  required: ['allowed', 'reasonAr', 'reasonEn', 'title', 'designPlan'],
+};
+
+const ALLOWED_SVG_TAGS = new Set([
+  'svg',
+  'g',
+  'defs',
+  'title',
+  'desc',
+  'lineargradient',
+  'radialgradient',
+  'stop',
+  'clippath',
+  'mask',
+  'pattern',
+  'marker',
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'line',
+  'polyline',
+  'polygon',
+  'text',
+  'tspan',
+  'filter',
+  'fedropshadow',
+  'fegaussianblur',
+  'feoffset',
+  'femerge',
+  'femergenode',
+  'feflood',
+  'fecomposite',
+]);
+
+function sanitizeEducationalSvg(rawOutput: string, width: number, height: number): string | null {
+  if (!rawOutput) return null;
+  let candidate = rawOutput.trim();
+  const fenced = candidate.match(/```(?:svg|xml|html)?\s*([\s\S]*?)```/i);
+  if (fenced) candidate = fenced[1].trim();
+  const startIdx = candidate.search(/<svg\b/i);
+  const endIdx = candidate.toLowerCase().lastIndexOf('</svg>');
+  if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) return null;
+
+  let svg = candidate.slice(startIdx, endIdx + 6);
+
+  // Strip dangerous container elements entirely (including inner content)
+  svg = svg.replace(/<(script|foreignObject|iframe|object|embed|audio|video|image|link|meta|applet|form|input|button|textarea|select)\b[\s\S]*?<\/\1>/gi, '');
+  svg = svg.replace(/<(script|foreignObject|iframe|object|embed|audio|video|image|link|meta|applet|form|input|button|textarea|select)\b[^>]*\/?>/gi, '');
+  // Strip XML processing instructions / DOCTYPE / HTML comments
+  svg = svg.replace(/<!--[\s\S]*?-->/g, '');
+  svg = svg.replace(/<!DOCTYPE[\s\S]*?>/gi, '');
+  svg = svg.replace(/<\?[\s\S]*?\?>/g, '');
+  // Strip inline <style> blocks containing @import, url(http...), expression, or javascript
+  svg = svg.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (_m, css: string) => {
+    if (/@import|expression\s*\(|javascript:|vbscript:|data:/i.test(css)) return '';
+    const safeCss = css.replace(/url\s*\(\s*['"]?(?!#)[^)]+\)/gi, 'none');
+    return `<style>${safeCss}</style>`;
+  });
+  // Strip event handlers (on*="...")
+  svg = svg.replace(/\s+on[a-zA-Z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  // Strip external href / xlink:href / src (allow only internal fragment #id)
+  svg = svg.replace(/\s+(?:xlink:)?(?:href|src|action|formaction)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi, (match, v1, v2, v3) => {
+    const val = (v1 ?? v2 ?? v3 ?? '').trim();
+    if (val.startsWith('#') && /^[#A-Za-z0-9_.:-]+$/.test(val)) return match;
+    return '';
+  });
+  // Strip javascript:/vbscript:/data: anywhere inside style attributes or url(...)
+  svg = svg.replace(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi, (_m, s1, s2) => {
+    const val = String(s1 ?? s2 ?? '');
+    if (/expression|javascript:|vbscript:|@import|data:/i.test(val)) return '';
+    const cleaned = val.replace(/url\s*\(\s*['"]?(?!#)[^)]+\)/gi, 'none');
+    return `style="${cleaned.replace(/"/g, "'")}"`;
+  });
+
+  // Remove disallowed tag names while keeping harmless text
+  svg = svg.replace(/<\/?([a-zA-Z][a-zA-Z0-9:-]*)\b[^>]*>/g, (full, tagName: string) => {
+    const lower = tagName.toLowerCase();
+    if (lower === 'style') return full;
+    if (!ALLOWED_SVG_TAGS.has(lower)) return '';
+    return full;
+  });
+
+  // Ensure root <svg> has xmlns and clean viewBox/dimensions
+  svg = svg.replace(/^<svg\b([^>]*)>/i, (_m, attrs: string) => {
+    let cleanAttrs = attrs
+      .replace(/\s+xmlns\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
+      .replace(/\s+width\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
+      .replace(/\s+height\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
+      .trim();
+    if (!/\bviewBox\s*=/i.test(cleanAttrs)) {
+      cleanAttrs = `${cleanAttrs} viewBox="0 0 ${width} ${height}"`.trim();
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" ${cleanAttrs}>`;
+  });
+
+  if (svg.length < 180 || svg.length > 90_000) return null;
+  if (!/<(path|rect|circle|ellipse|polygon|polyline|line|text)\b/i.test(svg)) return null;
+  return svg;
+}
+
+app.get('/api/ai/subject-visual-quota', (req, res) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const q = getDiagramQuotaState(clientIp);
+  res.json({
+    ok: true,
+    limit: q.limit,
+    used: q.used,
+    remaining: q.remaining,
+    resetDate: q.resetDate,
+  });
+});
+
+app.post('/api/ai/subject-visual', aiRateLimitMiddleware, async (req, res) => {
+  try {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const quota = getDiagramQuotaState(clientIp);
+
+    if (quota.remaining <= 0) {
+      res.status(429).json({
+        error: `تم استهلاك الحد اليومي لتوليد الصور والرسوم (${DIAGRAM_DAILY_LIMIT}/${DIAGRAM_DAILY_LIMIT}). يتجدد الرصيد غداً تلقائياً.`,
+        quota: {
+          limit: quota.limit,
+          used: quota.used,
+          remaining: 0,
+          resetDate: quota.resetDate,
+        },
+      });
+      return;
+    }
+
+    const rawBody = req.body;
+    if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+      res.status(400).json({ error: 'صيغة الطلب غير صالحة.' });
+      return;
+    }
+    const body = rawBody as Record<string, unknown>;
+    for (const k of Object.keys(body)) {
+      if (!ALLOWED_VISUAL_KEYS.has(k)) {
+        res.status(400).json({ error: 'تم إرسال حقل غير مصرح به.' });
+        return;
+      }
+    }
+
+    const subjectRaw = typeof body.subject === 'string' ? body.subject : '';
+    if (!VALID_VISUAL_SUBJECTS.has(subjectRaw as VisualSubject)) {
+      res.status(400).json({ error: 'المادة الدراسية غير محددة بشكل صحيح.' });
+      return;
+    }
+    const subject = subjectRaw as VisualSubject;
+    const meta = VISUAL_SUBJECT_META[subject];
+
+    if (typeof body.prompt !== 'string' || body.prompt.includes('\0')) {
+      res.status(400).json({ error: 'يرجى كتابة وصف واضح للصورة التعليمية المطلوبة.' });
+      return;
+    }
+    const promptText = stripUnsafeControlChars(body.prompt).trim().slice(0, 600);
+    if (promptText.length < 3) {
+      res.status(400).json({ error: 'يرجى كتابة وصف أوضح للصورة التعليمية (3 أحرف على الأقل).' });
+      return;
+    }
+
+    const aspectRatio =
+      typeof body.aspectRatio === 'string' && Object.prototype.hasOwnProperty.call(VISUAL_ASPECT_DIMS, body.aspectRatio)
+        ? body.aspectRatio
+        : '4:3';
+    const dims = VISUAL_ASPECT_DIMS[aspectRatio];
+    const isAr = body.lang !== 'en';
+    const contextText =
+      typeof body.context === 'string' && !body.context.includes('\0')
+        ? stripUnsafeControlChars(body.context).trim().slice(0, 800)
+        : '';
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({ error: 'خدمة توليد الرسوم غير مفعلة حالياً في إعدادات الخادم.' });
+      return;
+    }
+
+    // Step 1: Strictly verify the request belongs to THIS subject and is educational (does NOT consume quota if rejected)
+    const gateInteraction = await withTimeout(
+      ai.interactions.create({
+        model: 'gemini-3.5-flash-lite',
+        input: `Subject: ${meta.nameEn} (${meta.nameAr})\nAllowed scope: ${meta.scopeEn}\nUser image request: ${promptText}${contextText ? `\nTutor context: ${contextText}` : ''}`,
+        system_instruction: [
+          `You are a strict academic content gatekeeper for a Saudi school & exam-prep platform.`,
+          `Decide if the user's request is an educational diagram/infographic/visual that genuinely belongs to "${meta.nameEn}" (${meta.nameAr}).`,
+          `REJECT (allowed: false) if:`,
+          `- It asks for entertainment, memes, celebrities, cars, anime, gaming, portraits, logos, food photos, or any non-educational image.`,
+          `- It clearly belongs to a DIFFERENT school subject (for example, asking for a chemical reaction inside Arabic, or a plant cell inside Math, or grammar rules inside Physics).`,
+          `Note: For "nafis", Math + Science + Reading are all allowed. For "qudurat", Quantitative (math/geometry/stats) + Verbal (Arabic analogies/reading) are all allowed. For "science", Biology + Physics + Chemistry + Earth/Space are all allowed.`,
+          `Provide a clear, polite reasonAr and reasonEn, a crisp title in ${isAr ? 'Arabic' : 'English'}, and a short designPlan for a textbook SVG illustration.`,
+        ].join('\n'),
+        generation_config: { thinking_level: 'minimal' },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: VISUAL_GATE_SCHEMA,
+        },
+        store: false,
+      }),
+      UPSTREAM_TIMEOUT_MS,
+      'Subject check timed out'
+    );
+
+    const gateRaw = gateInteraction.output_text?.trim() || '';
+    let gate: {
+      allowed?: boolean;
+      reasonAr?: string;
+      reasonEn?: string;
+      title?: string;
+      designPlan?: string;
+    };
+    try {
+      const fencedGate = gateRaw.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+      gate = JSON.parse(fencedGate ? fencedGate[1] : gateRaw) as typeof gate;
+    } catch {
+      res.status(502).json({ error: 'تعذر التحقق من ارتباط الطلب بالمادة. يرجى إعادة المحاولة.' });
+      return;
+    }
+
+    if (!gate.allowed) {
+      res.status(400).json({
+        error: isAr
+          ? (gate.reasonAr || `هذا الخيار مخصّص لإنشاء رسوم تعليمية في مادة ${meta.nameAr} فقط.`)
+          : (gate.reasonEn || `This generator only creates educational visuals for ${meta.nameEn}.`),
+        consumed: false,
+        quota: {
+          limit: quota.limit,
+          used: quota.used,
+          remaining: quota.remaining,
+          resetDate: quota.resetDate,
+        },
+      });
+      return;
+    }
+
+    // Step 2: Generate a crisp, textbook-quality vector SVG educational diagram (free-tier gemini-helium, fallback gemini-3.5-flash-lite)
+    const diagramTitle = stripUnsafeControlChars(gate.title || promptText).trim().slice(0, 90);
+    const svgSystem = [
+      `You are a senior textbook graphic designer & scientific illustrator.`,
+      `Output ONLY a single clean, complete, standalone <svg viewBox="0 0 ${dims.w} ${dims.h}">...</svg> element with NO markdown explanation before or after.`,
+      `Design standards (textbook-grade, clean editorial look):`,
+      `- Background: crisp light card (#FFFFFF with subtle #F8FAFC gradient panel and soft rounded border #E2E8F0).`,
+      `- Primary accent color: ${meta.accent}, soft tint: ${meta.accentLight}, paired harmoniously with slate (#0F172A, #334155, #64748B) and at most 2 complementary academic colors.`,
+      `- Clear header band at the top showing the title "${diagramTitle}" and a subtle subject label "${isAr ? meta.nameAr : meta.nameEn}".`,
+      `- Rich, accurate, well-proportioned vector artwork (paths, curves, gradients, arrows, dashed guide lines, markers, labeled callout boxes, legends, clean spacing).`,
+      `- For Arabic text: use font-family="Cairo, Tajawal, 'Segoe UI', Tahoma, Arial, sans-serif", direction="rtl" only where helpful, short crisp labels (avoid overlapping!), generous padding inside boxes.`,
+      `- For math/science diagrams: ensure geometrically accurate proportions, clear axes/ticks/units/angles/formulas (Unicode symbols: π, ×, ÷, √, ², ³, →, ⇌, °, θ).`,
+      `- Keep EVERY element safely inside the viewBox with at least 28px outer margin so nothing clips.`,
+      `- Strictly NO <script>, NO <foreignObject>, NO <image>, NO external URLs, NO event handlers, NO @import.`,
+    ].join('\n');
+
+    const svgUser = [
+      `Subject: ${meta.nameEn} (${meta.nameAr})`,
+      `Language for labels: ${isAr ? 'Arabic (with standard English/math symbols where needed)' : 'English'}`,
+      `Topic request: ${promptText}`,
+      gate.designPlan ? `Suggested structure: ${gate.designPlan}` : '',
+      contextText ? `Reference explanation: ${contextText}` : '',
+      `Canvas: ${dims.w}x${dims.h} (${aspectRatio})`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const runSvgGen = (model: 'gemini-helium' | 'gemini-3.5-flash-lite', level: 'low' | 'minimal') =>
+      withTimeout(
+        ai.interactions.create({
+          model,
+          input: svgUser,
+          system_instruction: svgSystem,
+          generation_config: { thinking_level: level },
+          store: false,
+        }),
+        40_000,
+        'Visual generation timed out'
+      );
+
+    let svgInteraction;
+    try {
+      svgInteraction = await runSvgGen('gemini-helium', 'low');
+    } catch {
+      svgInteraction = await runSvgGen('gemini-3.5-flash-lite', 'minimal');
+    }
+
+    let cleanSvg = sanitizeEducationalSvg(svgInteraction.output_text || '', dims.w, dims.h);
+    if (!cleanSvg) {
+      // One fast retry with flash-lite
+      const retry = await runSvgGen('gemini-3.5-flash-lite', 'minimal');
+      cleanSvg = sanitizeEducationalSvg(retry.output_text || '', dims.w, dims.h);
+    }
+
+    if (!cleanSvg) {
+      res.status(502).json({
+        error: 'تعذر توليد رسم تعليمي سليم لهذه المسألة. جرّب وصفاً أوضح وأقصر.',
+        consumed: false,
+        quota: {
+          limit: quota.limit,
+          used: quota.used,
+          remaining: quota.remaining,
+          resetDate: quota.resetDate,
+        },
+      });
+      return;
+    }
+
+    const updatedUsed = quota.used + 1;
+    diagramDailyBuckets.set(quota.bucketKey, updatedUsed);
+
+    const svgDataUrl = `data:image/svg+xml;base64,${Buffer.from(cleanSvg, 'utf8').toString('base64')}`;
+
+    res.json({
+      ok: true,
+      subject,
+      title: diagramTitle,
+      aspectRatio,
+      width: dims.w,
+      height: dims.h,
+      svgDataUrl,
+      consumed: true,
+      quota: {
+        limit: quota.limit,
+        used: updatedUsed,
+        remaining: Math.max(0, quota.limit - updatedUsed),
+        resetDate: quota.resetDate,
+      },
+    });
+  } catch (err) {
+    console.error(
+      '[/api/ai/subject-visual] Error:',
+      redactSecrets(err instanceof Error ? err.message : 'Unknown error')
+    );
+    const isTimeout = err instanceof Error && /timed out/i.test(err.message);
+    res.status(isTimeout ? 504 : 500).json({
+      error: isTimeout
+        ? 'انتهت مهلة إنشاء الرسم التعليمي. جرّب وصفاً أبسط وأعد المحاولة.'
+        : 'حدث خطأ مؤقت أثناء إنشاء الرسم التعليمي. يرجى المحاولة مجدداً.',
+    });
+  }
+});
+
 async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
