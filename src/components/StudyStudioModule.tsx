@@ -667,7 +667,7 @@ export const StudyStudioModule: React.FC<StudyStudioModuleProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <Sparkles className="h-5 w-5 text-violet-600 dark:text-violet-400" />
               <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-                {isAr ? 'استوديو المذاكرة الذكي (بأسلوب NotebookLM)' : 'Smart Study Studio (NotebookLM Style)'}
+                {isAr ? 'استوديو المذاكرة الذكي' : 'Smart Study Studio'}
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
@@ -1425,7 +1425,7 @@ export const StudyStudioModule: React.FC<StudyStudioModuleProps> = ({
         </div>
       )}
 
-      {/* ===== TAB 3: NOTEBOOKLM-STYLE INTERACTIVE FLASHCARDS ===== */}
+      {/* ===== TAB 3: INTERACTIVE FLASHCARDS ===== */}
       {tab === 'flashcards' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4">
