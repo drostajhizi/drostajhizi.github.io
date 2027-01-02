@@ -7,6 +7,7 @@ import {
 } from '../utils/trigQueryResponder';
 import { isSafeDiagramPayload, renderDiagramToPng } from '../utils/diagramRenderer';
 import type { AiChatMessage, DiagramQuota, LangCode } from '../types/math';
+import { AiRichResponse } from './AiRichResponse';
 
 const DIAGRAM_LIMIT_DEFAULT = 4;
 const DIAGRAM_QUOTA_STORAGE_KEY = 'mathpro_ai_diagram_quota_v1';
@@ -645,16 +646,16 @@ export const AiSolverModule: React.FC<AiSolverModuleProps> = ({
       </div>
 
       {/* Chat Feed */}
-      <div className="h-[380px] overflow-y-auto space-y-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#080D1A] p-4">
+      <div className="h-[440px] overflow-y-auto space-y-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#080D1A] p-4">
         {messages.map((msg) => (
           <div
             key={msg.id}
-            className={`flex flex-col max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+            className={`flex flex-col text-sm leading-relaxed ${
               msg.role === 'user'
-                ? 'ms-auto bg-sky-600 text-white'
+                ? 'max-w-[85%] ms-auto rounded-2xl bg-sky-600 px-4 py-3 text-white'
                 : msg.isError
-                  ? 'me-auto border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'
-                  : 'me-auto border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100'
+                  ? 'max-w-[85%] me-auto rounded-2xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-rose-800 dark:text-rose-200'
+                  : 'w-full max-w-[96%] me-auto'
             }`}
           >
             {msg.imageDataUrl && RASTER_DATA_URL_RE.test(msg.imageDataUrl) && (
@@ -665,9 +666,35 @@ export const AiSolverModule: React.FC<AiSolverModuleProps> = ({
                 className="mb-2 max-w-[240px] rounded-lg border border-white/20"
               />
             )}
-            <div className="whitespace-pre-wrap break-words">
-              {msg.text || (loading && msg.role === 'assistant' ? 'جاري التحليل...' : '')}
-            </div>
+            {msg.role === 'assistant' && !msg.isError ? (
+              msg.text ? (
+                msg.id === 'welcome' ? (
+                  <div className="max-w-[90%] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                    <AiRichResponse
+                      text={msg.text}
+                      subject="math"
+                      lang={aiLang}
+                      showChrome={false}
+                    />
+                  </div>
+                ) : (
+                  <AiRichResponse
+                    text={msg.text}
+                    subject="math"
+                    lang={aiLang}
+                    isStreaming={loading && msg.id === messages[messages.length - 1]?.id}
+                    showChrome
+                  />
+                )
+              ) : loading ? (
+                <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs text-slate-500">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-600" />
+                  <span>جاري التحليل وتنظيم الحل...</span>
+                </div>
+              ) : null
+            ) : (
+              <div className="whitespace-pre-wrap break-words">{msg.text}</div>
+            )}
 
             {msg.diagramLoading && (
               <div className="mt-3 flex items-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs text-violet-700 dark:text-violet-300">

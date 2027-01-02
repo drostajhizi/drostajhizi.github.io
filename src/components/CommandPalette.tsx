@@ -49,6 +49,7 @@ const KEYWORDS: Record<ModuleId, string> = {
   'mod-exam': 'exam test quiz levels mcq true false visual graph olympiad score',
   'mod-nafis-qudurat': 'nafis qudurat gat aptitude نافس قدرات كمي لفظي ثالث ابتدائي سادس متوسط ثانوي امتحان اسئلة',
   'mod-study-hub': '200 study science physics chemistry biology arabic lughati english grammar social saudi gpa hijri tech logic converters علوم فيزياء كيمياء احياء لغتي عربي نحو بلاغة انجليزي موزون معدل هجري اجتماعيات تقنية',
+  'mod-study-studio': 'notebooklm video flashcards quiz pdf print study studio استوديو المذاكرة فيديو بطاقات اختبار طباعة ملف ملخص',
   'mod-plans': 'study plan roadmap curriculum pomodoro focus timer',
   'mod-formulas': 'formulas laws theorems constants pi euler planck',
   'mod-currency': 'currency converter usd eur sar aed egp',

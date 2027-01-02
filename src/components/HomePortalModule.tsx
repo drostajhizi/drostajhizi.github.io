@@ -17,6 +17,7 @@ import {
   Library,
   Search,
   Sparkles,
+  Video,
 } from 'lucide-react';
 import type { LangCode, ModuleId, NafisQuduratTrack } from '../types/math';
 import duroosLogo from '../assets/images/duroos_tajheez_logo_1797686972436.jpg';
@@ -368,8 +369,9 @@ export const HomePortalModule: React.FC<HomePortalModuleProps> = ({
         <h3 className="px-1 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
           {isAr ? 'أدوات دراسية إضافية' : 'More Study Tools'}
         </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {[
+            { id: 'mod-study-studio' as ModuleId, labelAr: 'استوديو الفيديو والبطاقات', labelEn: 'Study Studio (Video)', icon: <Video className="h-4 w-4 text-violet-600 dark:text-violet-400" /> },
             { id: 'mod-study-hub' as ModuleId, labelAr: 'مختبر الـ 200 أداة', labelEn: '200 Study Tools', icon: <Library className="h-4 w-4 text-sky-600 dark:text-sky-400" /> },
             { id: 'mod-ai' as ModuleId, labelAr: 'المحلل بالكاميرا', labelEn: 'Camera AI Solver', icon: <Bot className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> },
             { id: 'mod-plans' as ModuleId, labelAr: 'خطط الدراسة والمؤقت', labelEn: 'Study Plans', icon: <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" /> },

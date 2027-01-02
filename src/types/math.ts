@@ -43,6 +43,7 @@ export type ModuleId =
   | 'mod-exam'
   | 'mod-nafis-qudurat'
   | 'mod-study-hub'
+  | 'mod-study-studio'
   | 'mod-plans'
   | 'mod-formulas'
   | 'mod-currency'

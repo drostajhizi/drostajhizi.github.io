@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { LangCode } from '../types/math';
+import { AiRichResponse } from './AiRichResponse';
 import {
   SMART_EVALUATORS_25,
   type SmartEvaluatorSubject,
@@ -556,11 +557,16 @@ export const SmartEvaluatorsPanel: React.FC<SmartEvaluatorsPanelProps> = ({
                 </div>
                 <div
                   dir={isEnglishImproved ? 'ltr' : 'auto'}
-                  className={`rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 text-sm text-slate-900 dark:text-slate-100 whitespace-pre-wrap leading-relaxed ${
+                  className={`rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 ${
                     isEnglishImproved ? 'text-start' : ''
                   }`}
                 >
-                  {result.improvedText}
+                  <AiRichResponse
+                    text={result.improvedText}
+                    subject={subject === 'science' ? 'science' : subject === 'arabic' ? 'arabic' : subject === 'english' ? 'english' : subject === 'math' ? 'math' : subject === 'nafis' ? 'nafis' : subject === 'qudurat' ? 'qudurat' : 'general'}
+                    lang={isEnglishImproved ? 'en' : lang}
+                    showChrome={false}
+                  />
                 </div>
               </div>
             )}

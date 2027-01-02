@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Download, Eraser, ImagePlus, Loader2, Send, Sparkles, X } from 'lucide-react';
 import type { LangCode } from '../types/math';
+import { AiRichResponse } from './AiRichResponse';
 
 export type AiSubjectId =
   | 'math'
@@ -815,12 +816,12 @@ export const SubjectAiTutor: React.FC<SubjectAiTutorProps> = ({
             className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
           >
             <div
-              className={`max-w-[94%] sm:max-w-[88%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words ${
+              className={`break-words ${
                 m.role === 'user'
-                  ? 'bg-sky-600 text-white'
+                  ? 'max-w-[88%] rounded-2xl bg-sky-600 px-3.5 py-2.5 text-sm leading-relaxed text-white whitespace-pre-wrap'
                   : m.isError
-                    ? 'border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/35 text-rose-700 dark:text-rose-300'
-                    : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] text-slate-800 dark:text-slate-100'
+                    ? 'max-w-[94%] sm:max-w-[88%] rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/35 px-3.5 py-2.5 text-sm leading-relaxed text-rose-700 dark:text-rose-300 whitespace-pre-wrap'
+                    : 'w-full max-w-[98%] sm:max-w-[94%]'
               }`}
             >
               {m.imageDataUrl && (
@@ -830,13 +831,35 @@ export const SubjectAiTutor: React.FC<SubjectAiTutorProps> = ({
                   className="mb-2 max-h-44 rounded-lg object-contain border border-white/20"
                 />
               )}
-              {m.text ||
-                (loading && m.role === 'assistant' && !m.visualLoading ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    {isAr ? 'جارٍ التفكير والإجابة...' : 'Thinking...'}
-                  </span>
-                ) : null)}
+              {m.role === 'assistant' && !m.isError ? (
+                m.text ? (
+                  m.id.startsWith('welcome-') ? (
+                    <div className="max-w-[92%] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] px-4 py-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200 shadow-xs">
+                      <AiRichResponse
+                        text={m.text}
+                        subject={subject}
+                        lang={lang}
+                        showChrome={false}
+                      />
+                    </div>
+                  ) : (
+                    <AiRichResponse
+                      text={m.text}
+                      subject={subject}
+                      lang={lang}
+                      isStreaming={loading && m.id === messages[messages.length - 1]?.id}
+                      showChrome
+                    />
+                  )
+                ) : loading && !m.visualLoading ? (
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] px-3.5 py-2.5 text-xs text-slate-500">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-600" />
+                    {isAr ? 'جارٍ تنظيم الإجابة والشرح...' : 'Organizing answer...'}
+                  </div>
+                ) : null
+              ) : (
+                m.text
+              )}
 
               {m.visualLoading && (
                 <div className="mt-2 flex items-center gap-2 rounded-lg border border-violet-300 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/35 px-3 py-2 text-xs text-violet-700 dark:text-violet-300">

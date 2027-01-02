@@ -29,6 +29,7 @@ import { HomePortalModule, type ScienceBranchId } from './components/HomePortalM
 import { SubjectWorkspaceModule } from './components/SubjectWorkspaceModule';
 import { NafisQuduratModule } from './components/NafisQuduratModule';
 import { StudyHub200Module } from './components/StudyHub200Module';
+import { StudyStudioModule } from './components/StudyStudioModule';
 import { StudyPlansModule } from './components/StudyPlansModule';
 import { CurrencyModule } from './components/CurrencyModule';
 import { HealthModule } from './components/HealthModule';
@@ -428,6 +429,13 @@ export default function App() {
           )}
           {activeModule === 'mod-study-hub' && (
             <StudyHub200Module lang={lang} />
+          )}
+          {activeModule === 'mod-study-studio' && (
+            <StudyStudioModule
+              lang={lang}
+              onBackHome={() => setActiveModule('mod-home')}
+              onRecordHistory={recordHistory}
+            />
           )}
           {activeModule === 'mod-plans' && (
             <StudyPlansModule
